@@ -58,6 +58,35 @@
  "carpetas": [
   {
    "repo": "app",
+   "ruta": "src/domain",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El centro: el motor, los juegos y lo que se guarda o se premia.",
+   "contiene": "engine/ (el motor genérico), variants/ (los cuatro juegos), shared/ (las clases que todos nombran), progress/ y achievements/.",
+   "no": "No importa ninguna otra capa, ningún paquete ni módulo de Node. pnpm arch lo comprueba.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "que": "GameEngine, la única entrada de un turno",
+     "ficha": "gen-game-engine"
+    },
+    {
+     "ruta": "src/domain/engine/board/board.ts",
+     "que": "Board<TCell, TCoord, TAxis>",
+     "ficha": "gen-board"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "que": "una regla de negocio: la cascada de Sort",
+     "ficha": "reglas-empresa-aplicacion"
+    }
+   ],
+   "id": "carpeta-app-src-domain",
+   "total": 146,
+   "padre": null
+  },
+  {
+   "repo": "app",
    "ruta": "src/domain/engine",
    "capa": 1,
    "franja": "dominio",
@@ -88,7 +117,7 @@
    ],
    "id": "carpeta-app-src-domain-engine",
    "total": 60,
-   "padre": null
+   "padre": "carpeta-app-src-domain"
   },
   {
    "repo": "app",
@@ -318,7 +347,7 @@
    ],
    "id": "carpeta-app-src-domain-variants",
    "total": 61,
-   "padre": null
+   "padre": "carpeta-app-src-domain"
   },
   {
    "repo": "app",
@@ -464,7 +493,7 @@
    ],
    "id": "carpeta-app-src-domain-progress",
    "total": 13,
-   "padre": null
+   "padre": "carpeta-app-src-domain"
   },
   {
    "repo": "app",
@@ -490,7 +519,7 @@
    ],
    "id": "carpeta-app-src-domain-achievements",
    "total": 5,
-   "padre": null
+   "padre": "carpeta-app-src-domain"
   },
   {
    "repo": "app",
@@ -518,7 +547,7 @@
    ],
    "id": "carpeta-app-src-domain-shared",
    "total": 7,
-   "padre": null
+   "padre": "carpeta-app-src-domain"
   },
   {
    "repo": "app",
@@ -1293,6 +1322,34 @@
   },
   {
    "repo": "api",
+   "ruta": "src/domain",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Las reglas del servidor: progreso, niveles y usuarios.",
+   "contiene": "progress/, level/ y user/, cada carpeta con su raíz, más shared/ con los value objects que comparten.",
+   "no": "No importa ninguna otra capa ni ningún paquete. Las tres carpetas de agregados no se importan entre sí.",
+   "archivos": [
+    {
+     "ruta": "src/domain/progress/player-progress.ts",
+     "que": "PlayerProgress, la raíz del agregado",
+     "ficha": "ddd-agregado-progreso"
+    },
+    {
+     "ruta": "src/domain/level/level-validators.ts",
+     "que": "el servicio de dominio",
+     "ficha": "ddd-servicio-dominio"
+    },
+    {
+     "ruta": "src/domain/shared/stars.ts",
+     "que": "un value object"
+    }
+   ],
+   "id": "carpeta-api-src-domain",
+   "total": 62,
+   "padre": null
+  },
+  {
+   "repo": "api",
    "ruta": "src/domain/progress",
    "capa": 1,
    "franja": "dominio",
@@ -1322,7 +1379,7 @@
    ],
    "id": "carpeta-api-src-domain-progress",
    "total": 10,
-   "padre": null
+   "padre": "carpeta-api-src-domain"
   },
   {
    "repo": "api",
@@ -1353,7 +1410,7 @@
    ],
    "id": "carpeta-api-src-domain-level",
    "total": 31,
-   "padre": null
+   "padre": "carpeta-api-src-domain"
   },
   {
    "repo": "api",
@@ -1383,7 +1440,7 @@
    ],
    "id": "carpeta-api-src-domain-user",
    "total": 7,
-   "padre": null
+   "padre": "carpeta-api-src-domain"
   },
   {
    "repo": "api",
@@ -1416,7 +1473,7 @@
    ],
    "id": "carpeta-api-src-domain-shared",
    "total": 13,
-   "padre": null
+   "padre": "carpeta-api-src-domain"
   },
   {
    "repo": "api",
@@ -1605,6 +1662,33 @@
   },
   {
    "repo": "api",
+   "ruta": "src/adapters",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Lo que traduce entre los casos de uso y la tecnología.",
+   "contiene": "http/ (los controladores, que llaman puertos de entrada), persistence/, jwt/, crypto/, clock/ y logging/ (que implementan puertos de salida).",
+   "no": "Nunca importa src/infrastructure/, y http/ y persistence/ no se importan entre sí.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/http/progress.controller.ts",
+     "que": "el controlador del progreso"
+    },
+    {
+     "ruta": "src/adapters/persistence/drizzle-progress-repository.ts",
+     "que": "el repositorio de PostgreSQL",
+     "ficha": "capas-puerto-progreso"
+    },
+    {
+     "ruta": "src/adapters/jwt/jwt-token-issuer.ts",
+     "que": "el emisor de tokens"
+    }
+   ],
+   "id": "carpeta-api-src-adapters",
+   "total": 49,
+   "padre": null
+  },
+  {
+   "repo": "api",
    "ruta": "src/adapters/http",
    "capa": 3,
    "franja": "presentacion",
@@ -1631,7 +1715,7 @@
    ],
    "id": "carpeta-api-src-adapters-http",
    "total": 26,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",
@@ -1662,7 +1746,7 @@
    ],
    "id": "carpeta-api-src-adapters-persistence",
    "total": 11,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",
@@ -1684,7 +1768,7 @@
    ],
    "id": "carpeta-api-src-adapters-jwt",
    "total": 2,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",
@@ -1706,7 +1790,7 @@
    ],
    "id": "carpeta-api-src-adapters-crypto",
    "total": 3,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",
@@ -1728,7 +1812,7 @@
    ],
    "id": "carpeta-api-src-adapters-clock",
    "total": 3,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",
@@ -1750,7 +1834,7 @@
    ],
    "id": "carpeta-api-src-adapters-logging",
    "total": 2,
-   "padre": null
+   "padre": "carpeta-api-src-adapters"
   },
   {
    "repo": "api",

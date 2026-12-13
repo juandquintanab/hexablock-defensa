@@ -77,6 +77,11 @@
     retext($('#legend summary'), 'Legend', 'Leyenda');
     retext($('#dens [data-d="compact"]'), 'Compact', 'Compacta');
     retext($('#dens [data-d="full"]'), 'Full', 'Completa');
+    var hint = $('#hint');
+    if (hint && /^Find a class above/.test(hint.textContent)) {
+      var touch = / tap /.test(hint.textContent);
+      hint.textContent = 'Busca una clase arriba o ' + (touch ? 'toca' : 'haz clic en') + ' una carpeta para acercarte. Arrastra para moverte y ' + (touch ? 'pellizca' : 'usa la rueda') + ' para el zoom.';
+    }
     var tabs = { st: ['Stereotype', 'Estereotipo'], v: ['View', 'Vista'], l: ['Layer', 'Capa'], p: ['Pattern', 'Patrón'], uc: ['Use case', 'Caso de uso'] };
     Object.keys(tabs).forEach(function (k) { retext($('#hl-menu [data-tab="' + k + '"]'), tabs[k][0], tabs[k][1]); });
     var kinds = { s: ['Structure', 'Estructura'], a: ['Attributes', 'Atributos'], o: ['Other uses of the chosen class', 'Otros usos de la clase elegida'] };
@@ -413,6 +418,8 @@
   function watch() {
     var boxes = $('#boxes');
     if (boxes) new MutationObserver(schedule).observe(boxes, { childList: true });
+    var hintBox = $('#hint');
+    if (hintBox) new MutationObserver(translate).observe(hintBox, { childList: true });
     // A choice of the page shows or hides its own panel: the panel of the guide follows.
     var side = $('#panel');
     if (side) new MutationObserver(schedule).observe(side, { attributes: true, attributeFilter: ['hidden'] });

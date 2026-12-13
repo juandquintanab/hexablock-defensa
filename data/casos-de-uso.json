@@ -498,6 +498,10 @@
     {
      "id": "cuatro-pilares",
      "pregunta": "¿Qué características tienen sus pruebas? No me hablen de la librería."
+    },
+    {
+     "id": "rel-agregacion-asociacion",
+     "pregunta": "Muéstrenme una agregación y una asociación. ¿Cómo las distinguen de la composición?"
     }
    ]
   },
@@ -527,8 +531,8 @@
    ],
    "preguntas": [
     {
-     "p": "¿Por qué no simular la jugada sobre una copia?",
-     "r": "Un turno de prueba arrancaría el reloj del nivel por el decorador de tiempo. Preguntar a las reglas no cambia nada."
+     "p": "¿Por qué no jugar un turno de prueba sobre una copia?",
+     "r": "Un turno completo arrancaría el reloj del nivel por el decorador de tiempo. Solo se pregunta a las reglas, que responden sobre una copia del estado, sin jugar el turno."
     },
     {
      "p": "¿Por qué la vista no calcula si cabe la pieza?",

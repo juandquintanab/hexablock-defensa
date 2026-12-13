@@ -5554,5 +5554,298 @@
     "texto": "Ficha 34"
    }
   ]
+ },
+ {
+  "id": "deshacer-command-memento",
+  "tipo": "Explícame…",
+  "tema": "Patrones",
+  "parcial": 2,
+  "pregunta": "¿Cómo funciona deshacer? Enséñenme el Command y el Memento.",
+  "respuesta_corta": "Cada jugada es un `MoveCommand` que guarda la foto del estado antes y después; deshacer devuelve la foto de antes. La alternativa, calcular la jugada inversa, se rompe en Merge y en Sort, donde fusionar o cascadear pierde información.",
+  "explicacion": "**Command**: `GameEngine.tryPlay()` crea el comando y llama a `execute()`; el historial guarda los aceptados y después pide `undo()` o `redo()`.\n\n**Memento**: `GameEngine` es el originador, la foto es el memento y `MoveHistory` el cuidador, que nunca mira adentro.\n\nLa fábrica de cada juego decide el historial: Fit deshace y rehace (`RedoableHistory`), Merge deshace una (`MoveHistory` con `UndoLimit`), Lines y Sort no deshacen.",
+  "trampa": "Decir que deshacer «invierte la jugada»: no hay operación inversa, se restaura una foto.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/move-command.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/history/move-history.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-command-memento",
+    "texto": "Ficha 17"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveCommand",
+    "texto": "MoveCommand"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveHistory",
+    "texto": "MoveHistory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RedoableHistory",
+    "texto": "RedoableHistory"
+   }
+  ]
+ },
+ {
+  "id": "rel-agregacion-asociacion",
+  "tipo": "Ábreme…",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "Muéstrenme una agregación y una asociación. ¿Cómo las distinguen de la composición?",
+  "respuesta_corta": "Agregación: `ShapeGroup` tiene hijos `ShapeNode` que le llegan ya creados. Asociación: `ApplyMove` guarda el `GameRepository` inyectado, que no es parte suya. Composición no son, porque el que las tiene no hace el `new` de lo que guarda.",
+  "explicacion": "El orden para decidir: ¿`extends` o `implements`? ¿Hay un atributo? Si no, es uso. Si lo hay y no hay todo y parte, es asociación. Si hay todo y parte, ¿quién hace el `new`? Desde afuera, agregación; adentro, composición.\n\n`ShapeGroup` recibe sus hijos por el constructor: es el «tiene muchos» del Composite.\n\n`ApplyMove` solo apunta a un repositorio que existe sin él y que comparten otros casos de uso.\n\nEn los diagramas del proyecto, entre capas todo se dibuja como «usa» con el nombre del atributo, y el rombo hueco queda para el decorador y lo que envuelve. Conviene decir primero la leyenda.",
+  "trampa": "Justificar con el mundo real. Se justifica con quién hace el `new` y si la parte se comparte en este sistema.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/geometry/shape-node.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/game/apply-move.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ShapeGroup",
+    "texto": "ShapeGroup"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeNode",
+    "texto": "ShapeNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRepository",
+    "texto": "GameRepository"
+   }
+  ]
+ },
+ {
+  "id": "patrones-del-enunciado",
+  "tipo": "Ábreme…",
+  "tema": "Patrones",
+  "parcial": "proyecto",
+  "pregunta": "El enunciado lista una serie de patrones. ¿Dónde está cada uno?",
+  "respuesta_corta": "Los catorce están: Strategy, Abstract Factory, Template Method, State, Command, Prototype, Composite, Iterator, Decorator, Builder, Observer, Adapter, Facade y Singleton por inyección. Cada uno responde a un requisito; la alternativa de ponerlos de adorno no la tomamos.",
+  "explicacion": "- **Strategy**: `IGameRules`, `IScoringPolicy`.\n- **Abstract Factory**: `IVariantFactory`, `GeometryFactory`.\n- **Template Method**: `BaseGameRules`.\n- **State**: `GamePhase`.\n- **Command** (con Memento): `MoveCommand`, `MoveHistory`.\n- **Prototype**: `Cloneable`, `clone()` del estado y del tablero.\n- **Composite**: `ShapeGroup`, `CellNode`.\n- **Iterator**: `IPieceSource`, `Board.line()`.\n- **Decorator**: `ScoringDecorator`, `UseCaseAspect`.\n- **Builder**: `BoardBuilder`, `FitLevelBuilder`, `SortLevelBuilder`.\n- **Observer**: `GameEventPublisher`, `GameEventBus`.\n- **Adapter**: `LocalProgressRepository`, `ApiProgressGateway`.\n- **Facade**: `GameEngine`, `AudioManager`.\n- **Singleton**: `SessionManager` y `AudioManager` creados una vez en `CompositionRoot`.",
+  "trampa": "Nombrar un patrón sin decir qué problema resuelve aquí.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "README.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   }
+  ]
+ },
+ {
+  "id": "prototype-clone",
+  "tipo": "Ábreme…",
+  "tema": "Patrones",
+  "parcial": "proyecto",
+  "pregunta": "¿Dónde está el Prototype y para qué clonan?",
+  "respuesta_corta": "En `clone()` del estado y del tablero: el motor juega cada turno sobre una copia y solo la adopta si todo salió bien, y las fotos de deshacer también son copias. La alternativa, modificar en el sitio, deja un tablero a medias si algo falla.",
+  "explicacion": "`Cloneable` es la cota del estado en `GameEngine`. `Board.clone()` copia las casillas y comparte las celdas, que no cambian.\n\nLa vista previa también pregunta a las reglas sobre una copia: `accepts()` nunca toca la partida.\n\nEl objeto se copia a sí mismo, así el motor no necesita saber su clase concreta.",
+  "trampa": "Decir que la copia es profunda en todo: las piezas y las celdas se comparten porque son inmutables.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/board/board.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/game-engine.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-game-engine",
+    "texto": "Ficha 8"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-turno-motor",
+    "texto": "Ficha F1"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Cloneable",
+    "texto": "Cloneable"
+   }
+  ]
+ },
+ {
+  "id": "facade-motor",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Patrones",
+  "parcial": 2,
+  "pregunta": "¿Tienen una Fachada? ¿Qué esconde?",
+  "respuesta_corta": "`GameEngine`: desde afuera solo se habla con él (`tryPlay()`, `undo()`, `pause()`…) y adentro coordina reglas, puntuación, fase, historial y reloj. La alternativa, que el caso de uso llame a cada pieza, permitiría saltarse el orden del turno.",
+  "explicacion": "Es la única puerta de la partida: `snapshot()` entrega una foto inmutable y el historial y el reloj nunca salen del motor.\n\nEs la misma idea que la raíz de un agregado en el curso: nadie de afuera habla con las clases internas.\n\nEl otro caso es `AudioManager`, que junta efectos y música detrás de un solo silencio.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/game-engine.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/sound/audio-manager.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "fn-turno-motor",
+    "texto": "Ficha F1"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AudioManager",
+    "texto": "AudioManager"
+   }
+  ]
+ },
+ {
+  "id": "adapter-donde",
+  "tipo": "Ábreme…",
+  "tema": "Patrones",
+  "parcial": 2,
+  "pregunta": "Ábranme un Adapter. ¿Qué adapta a qué?",
+  "respuesta_corta": "`LocalProgressRepository` adapta un almacén de texto por clave, `KeyValueStore`, al puerto `ProgressRepository` que entiende progresos del juego. La alternativa, que el caso de uso leyera y escribiera texto, lo ataría al formato y al aparato.",
+  "explicacion": "El caso de uso pide `find()` y `update()`; el adaptador traduce a claves y JSON.\n\nOtros: `ApiProgressGateway` sobre la interfaz de transporte HTTP y, en la API, `DrizzleProgressRepository` sobre PostgreSQL.\n\nEn la app hay dos pasos: el adaptador (capa 3) usa `KeyValueStore`, y el driver `DeviceKeyValueStore` (capa 4) es el único que importa el paquete.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/local-progress-repository.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/device-key-value-store.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "ficha",
+    "id": "capas-almacen-clave-valor",
+    "texto": "Ficha 24"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LocalProgressRepository",
+    "texto": "LocalProgressRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-KeyValueStore",
+    "texto": "KeyValueStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-DeviceKeyValueStore",
+    "texto": "DeviceKeyValueStore"
+   }
+  ]
+ },
+ {
+  "id": "referencia-por-id",
+  "tipo": "¿Por qué…?",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "¿Por qué `PlayerProgress` no tiene un atributo `User`, sino un `UserId`?",
+  "respuesta_corta": "Porque entre agregados solo se referencia por identidad: el usuario tiene su propia vida y no participa en la regla del progreso. Con el objeto adentro, guardar un resultado arrastraría al usuario a la misma transacción y agrandaría la frontera.",
+  "explicacion": "La clave del agregado es `ProgressKey`, hecha de `UserId` y `GameId`. Los dos son objetos de valor de `src/domain/shared`, que comparten los agregados.\n\nLo mismo con los niveles: el progreso guarda el `LevelId`, no el nivel.\n\nFuera de la frontera la consistencia es eventual: se modifica un agregado por transacción.",
+  "trampa": "Decir que es «por la llave foránea»: la razón es la frontera del agregado; la llave es del adaptador.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/player-progress.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/shared/user-id.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-referencia-por-id",
+    "texto": "Ficha 29"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressKey",
+    "texto": "ProgressKey (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UserId",
+    "texto": "UserId (API)"
+   }
+  ]
  }
 ]

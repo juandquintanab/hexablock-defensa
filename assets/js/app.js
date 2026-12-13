@@ -183,7 +183,11 @@
     });
     var t = TABS.filter(function (x) { return x.id === id; })[0];
     if (!rendered[id]) renderTab(t);
-    document.getElementById('tab-' + id).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    var active = document.getElementById('tab-' + id);
+    function center() { active.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    center();
+    // The web font widens the tabs after the first paint: center the active one again.
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(function () { if (currentTab === id && !target) center(); });
     var el = target && target !== id ? document.getElementById(target) : null;
     if (el) {
       el.scrollIntoView({ block: 'start' });
