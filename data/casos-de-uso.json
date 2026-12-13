@@ -1,0 +1,2408 @@
+{
+ "explicacion": [
+  {
+   "titulo": "Qué es un caso de uso en este proyecto",
+   "resumen": "Es el servicio de aplicación del curso: orquesta una acción del usuario, de principio a fin.",
+   "puntos": [
+    "Orquesta: pide lo que necesita, le pasa el trabajo al dominio y guarda o entrega el resultado.",
+    "No tiene reglas de negocio. Quién gana, cuánto vale una jugada o qué resultado es mejor lo decide el dominio. Lo suyo son reglas de aplicación: el orden de los pasos y qué hacer si uno falla.",
+    "Recibe sus dependencias por inyección, casi siempre como puertos (interfaces). No hace `new` de un adaptador; eso lo hace la raíz de composición en la app y `AppModule` en la API.",
+    "Todos implementan el mismo puerto genérico `UseCase<TRequest, TResponse>`, con un solo método `execute()`. Por eso un aspecto los cubre a todos sin tocar ninguno.",
+    "En la app, `execute()` nunca lanza hacia la pantalla: devuelve un `Result`. En la API, los fallos esperados van en `Result` y lo inesperado sí se lanza."
+   ]
+  },
+  {
+   "titulo": "Por qué son genéricos",
+   "resumen": "Hay un solo `ApplyMove` y un solo `StartGame` para los cuatro juegos: no existe un caso de uso por juego.",
+   "puntos": [
+    "`ApplyMove` recibe el tipo de celda, de coordenada, de jugada y de estado: `ApplyMove<TCell, TCoord, TMove, TState>`. La lógica es la misma; cambian los tipos.",
+    "La raíz de composición construye una instancia por juego y figura, cada una con su motor. Las instancias son varias; la clase es una.",
+    "La alternativa era un caso de uso por juego. Se descartó porque repetiría la orquestación cuatro veces y un quinto juego obligaría a escribirla otra vez.",
+    "El genérico del puerto (`TRequest`, `TResponse`) permite que cada caso de uso tenga su petición y su respuesta sin perder los tipos, y que el aspecto sirva para todas."
+   ]
+  }
+ ],
+ "flujos": [
+  {
+   "id": "flujo-apply-move",
+   "repo": "app",
+   "titulo": "App: una jugada con `ApplyMove`",
+   "resumen": "De soltar una pieza en la pantalla hasta que se ve el tablero nuevo.",
+   "antes": [
+    {
+     "capa": 4,
+     "quien": "`GameStage`",
+     "hace": "La pantalla reconoce el gesto y avisa la intención del jugador.",
+     "ruta": "src/infrastructure/ui/game-stage.tsx"
+    },
+    {
+     "capa": 3,
+     "quien": "`GamePresenter.onMove()`",
+     "hace": "Traduce la intención a una jugada de esa variante y llama al puerto.",
+     "ruta": "src/adapters/game-presenter.ts"
+    }
+   ],
+   "aspectos": [
+    {
+     "capa": 2,
+     "quien": "`LoggingAspect`",
+     "hace": "Toma la hora, deja pasar la llamada y al final anota una entrada en la bitácora.",
+     "ruta": "src/application/aspects/logging-aspect.ts"
+    }
+   ],
+   "caso": {
+    "capa": 2,
+    "quien": "`ApplyMove.execute()`",
+    "hace": "Orquesta el turno. No sabe qué juego es.",
+    "ruta": "src/application/game/apply-move.ts"
+   },
+   "dentro": [
+    {
+     "capa": 3,
+     "quien": "`GameRepository` → `current()`",
+     "hace": "Entrega el motor de la partida en curso. Lo implementan `LocalGameRepository` o `InMemoryGameRepository`.",
+     "ruta": "src/adapters/local-game-repository.ts"
+    },
+    {
+     "capa": 1,
+     "quien": "`GameEngine.tryPlay()`",
+     "hace": "`BaseGameRules.playTurn()` valida, aplica las reglas del juego, puntúa y detecta el fin.",
+     "ruta": "src/domain/engine/turn/game-engine.ts"
+    },
+    {
+     "capa": 3,
+     "quien": "`GameEventPublisher` → `GameEventBus`",
+     "hace": "Reparte los eventos del turno a sus observadores: el sonido y el contador de logros.",
+     "ruta": "src/adapters/game-event-bus.ts"
+    },
+    {
+     "capa": 2,
+     "quien": "`SavedGameKeeper` → `after()`",
+     "hace": "Decide qué se escribe o se borra de la partida guardada según el tipo de juego.",
+     "ruta": "src/application/game/saved-game-keeper.ts"
+    }
+   ],
+   "despues": [
+    {
+     "capa": 3,
+     "quien": "`GamePresenter`",
+     "hace": "Recibe el `Result` y arma el modelo de la vista; si la partida terminó, avisa a `ResultPresenter`, que llama a `FinishGame`.",
+     "ruta": "src/adapters/result-presenter.ts"
+    },
+    {
+     "capa": 4,
+     "quien": "`GameStage`",
+     "hace": "Pinta el tablero, los puntos y las animaciones.",
+     "ruta": "src/infrastructure/ui/game-stage.tsx"
+    }
+   ],
+   "frase": "La pantalla no conoce el motor y el motor no conoce la pantalla: en medio hay un solo caso de uso, envuelto por su bitácora.",
+   "documento": {
+    "texto": "El diagrama de secuencia del equipo",
+    "ruta": "docs/architecture/flows.md"
+   }
+  },
+  {
+   "id": "flujo-sync-progress",
+   "repo": "api",
+   "titulo": "API: una sincronización con `SyncProgressUseCase`",
+   "resumen": "Del `POST /v1/progress` que manda el teléfono hasta la respuesta con el progreso guardado.",
+   "antes": [
+    {
+     "capa": 3,
+     "quien": "`ProgressController.sync()`",
+     "hace": "Lee el token y el cuerpo; `ProgressDtoMapper` convierte el DTO en objetos de valor.",
+     "ruta": "src/adapters/http/progress.controller.ts"
+    }
+   ],
+   "aspectos": [
+    {
+     "capa": 2,
+     "quien": "`LoggingAspect`",
+     "hace": "El de más afuera: también anota las llamadas rechazadas.",
+     "ruta": "src/application/aspects/logging-aspect.ts"
+    },
+    {
+     "capa": 2,
+     "quien": "`SessionAspect`",
+     "hace": "Valida el token con `AuthenticateToken` y pone el `userId` en la petición. Sin sesión, aquí termina.",
+     "ruta": "src/application/aspects/session-aspect.ts"
+    }
+   ],
+   "caso": {
+    "capa": 2,
+    "quien": "`SyncProgressUseCase.execute()`",
+    "hace": "Orquesta la sincronización.",
+    "ruta": "src/application/progress/sync-progress.use-case.ts"
+   },
+   "dentro": [
+    {
+     "capa": 3,
+     "quien": "`LevelRepository` → `findFor()`",
+     "hace": "Lee los niveles jugados; cada resultado debe ser de un nivel que existe y no traer estrellas de más.",
+     "ruta": "src/adapters/persistence/drizzle-level-repository.ts"
+    },
+    {
+     "capa": 3,
+     "quien": "`ProgressRepository` → `update()`",
+     "hace": "`DrizzleProgressRepository` lee, cambia y guarda bajo candado en PostgreSQL.",
+     "ruta": "src/adapters/persistence/drizzle-progress-repository.ts"
+    },
+    {
+     "capa": 2,
+     "quien": "`Clock` → `now()`",
+     "hace": "La hora de la sincronización, leída dentro del candado.",
+     "ruta": "src/application/ports/clock.ts"
+    },
+    {
+     "capa": 1,
+     "quien": "`PlayerProgress`",
+     "hace": "El agregado registra con `recordScore()` y `recordLevel()`, y conserva solo lo mejor.",
+     "ruta": "src/domain/progress/player-progress.ts"
+    }
+   ],
+   "despues": [
+    {
+     "capa": 3,
+     "quien": "`ProgressDtoMapper.toDto()`",
+     "hace": "Recibe el progreso como `ProgressView` y arma la respuesta. Un fallo esperado se vuelve un código HTTP y `HttpErrorFilter` responde con `ErrorDto`.",
+     "ruta": "src/adapters/http/progress-dto.mapper.ts"
+    }
+   ],
+   "frase": "El controlador traduce, los aspectos protegen, el caso de uso orquesta y la regla de qué resultado vale vive en el agregado."
+  }
+ ],
+ "casos": [
+  {
+   "nombre": "StartGame",
+   "repo": "app",
+   "tema": "Empezar y abrir una partida",
+   "ruta": "src/application/game/start-game.ts",
+   "que_hace": "Abre una partida nueva de una variante, con el nivel que se eligió si el juego tiene niveles.",
+   "disparador": "No lo llama la pantalla directamente cuando hay almacenamiento: lo llama `StartNewGame`. Sin almacenamiento local, lo llama `GamePresenter.onStart()`.",
+   "puertos": [
+    {
+     "nombre": "GameFactories",
+     "para": "arma la fábrica del nivel elegido"
+    },
+    {
+     "nombre": "GameRepository",
+     "para": "guarda el motor de la partida"
+    },
+    {
+     "nombre": "LevelRepository",
+     "para": "lee los niveles del juego"
+    },
+    {
+     "nombre": "ProgressRepository",
+     "para": "lee el progreso para saber si el nivel está bloqueado"
+    },
+    {
+     "nombre": "RandomSource",
+     "para": "un sorteo con semilla para la partida (interfaz del dominio)"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Cambia la partida en curso y además devuelve el tablero inicial, así que CQS no es estricto aquí.",
+   "ebr": "`LevelStatus.ofFigure()` decide qué niveles están completados, abiertos o bloqueados; la fábrica de la variante arma el motor con sus reglas.",
+   "abr": "Negarse a abrir un nivel bloqueado aunque se llegue por un enlace, y dejar la partida anterior intacta si algo falla.",
+   "pruebas": [
+    "test/support/testing-api/game/level-start-testing-api.ts",
+    "test/support/testing-api/game/root-start-testing-api.ts",
+    "test/support/testing-api/game/played-copy-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cómo sirve un solo `StartGame` para los cuatro juegos?",
+     "r": "No nombra ninguna variante: pide la fábrica al puerto `GameFactories` y es genérico en celda, coordenada, jugada y estado. La raíz de composición construye uno por juego y figura."
+    },
+    {
+     "p": "¿Por qué el candado se revisa aquí y no solo en la pantalla?",
+     "r": "Porque todo camino pasa por el caso de uso, también un enlace directo a un nivel. Si estuviera solo en la pantalla, se saltaría."
+    },
+    {
+     "p": "¿Por qué guarda una copia del nivel con la partida?",
+     "r": "El backend puede publicar otra versión mientras se juega; las estrellas se cuentan con la copia que de verdad se jugó."
+    }
+   ],
+   "id": "app-StartGame",
+   "linea": 48,
+   "diagrama": "app-StartGame",
+   "fichas": [
+    {
+     "id": "capas-raiz-composicion",
+     "numero": "22",
+     "titulo": "¿Dónde se crean los objetos? ¿Quién decide qué adaptador usa cada puerto?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "estados-que-se-muestran",
+     "pregunta": "Un nivel está completado, abierto o bloqueado. ¿Por qué `LevelStatus` no es State?"
+    }
+   ]
+  },
+  {
+   "nombre": "StartNewGame",
+   "repo": "app",
+   "tema": "Empezar y abrir una partida",
+   "ruta": "src/application/game/start-new-game.ts",
+   "que_hace": "Empieza una partida nueva y cierra la partida guardada que reemplaza.",
+   "disparador": "`GamePresenter.onStart()` (elegir nivel, «nueva partida», «reiniciar»), y por dentro `OpenGame` y `ContinueOrStartGame`.",
+   "puertos": [
+    {
+     "nombre": "UseCase de StartGame",
+     "para": "empieza la partida"
+    },
+    {
+     "nombre": "UseCase de EndSavedGame",
+     "para": "cierra la que quedó atrás"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve el tablero de la partida nueva.",
+   "ebr": "Ninguna directa: las aplican los dos casos de uso que encadena.",
+   "abr": "El orden: primero empezar y después cerrar. Si empezar falla no se cierra nada; si cerrar falla, la partida nueva sigue y el fallo queda anotado.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/saved-game-testing-api.ts",
+    "test/support/testing-api/saved-game/saved-level-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Un caso de uso puede llamar a otro?",
+     "r": "Sí, cuando orquesta: recibe los otros como `UseCase` (interfaz), no como clase concreta, así cada uno llega ya envuelto en sus aspectos."
+    },
+    {
+     "p": "¿Por qué no lo encadena el presentador?",
+     "r": "Porque el orden «empezar y cerrar» es una regla de la aplicación. En el presentador, otra pantalla podría olvidar el puntaje de la partida dejada."
+    }
+   ],
+   "id": "app-StartNewGame",
+   "linea": 21,
+   "diagrama": "app-StartNewGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "OpenGame",
+   "repo": "app",
+   "tema": "Empezar y abrir una partida",
+   "ruta": "src/application/game/open-game.ts",
+   "que_hace": "Abre la pantalla de un juego: avisa si hay una partida guardada y, si no, empieza una nueva.",
+   "disparador": "`GamePresenter.onOpen()`, cuando se monta la pantalla de juego.",
+   "puertos": [
+    {
+     "nombre": "UseCase de FindSavedGame",
+     "para": "busca la partida guardada"
+    },
+    {
+     "nombre": "UseCase de StartNewGame",
+     "para": "empieza una nueva"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Puede crear una partida, así que es comando.",
+   "ebr": "Ninguna directa.",
+   "abr": "Decide el camino: preguntar «¿continuar?», empezar de cero si la guardada no se puede recuperar, o no empezar nada si no se pudo leer, para no perderla.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/continue-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Qué pasa si la partida guardada está dañada?",
+     "r": "`FindSavedGame` responde `load-failed` y `OpenGame` empieza una nueva. Si lo que falla es leer el almacenamiento, no empieza nada y el registro se conserva."
+    },
+    {
+     "p": "¿Por qué no decide esto la pantalla?",
+     "r": "Es orquestación, no dibujo: la pantalla solo muestra la pregunta que el caso de uso le devuelve."
+    }
+   ],
+   "id": "app-OpenGame",
+   "linea": 23,
+   "diagrama": "app-OpenGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ContinueOrStartGame",
+   "repo": "app",
+   "tema": "Empezar y abrir una partida",
+   "ruta": "src/application/game/continue-or-start-game.ts",
+   "que_hace": "Atiende la respuesta «continuar»: retoma la partida guardada o, si no se puede, empieza una nueva.",
+   "disparador": "`GamePresenter.onContinue()`, el botón «continuar» de la pregunta.",
+   "puertos": [
+    {
+     "nombre": "UseCase de ContinueSavedGame",
+     "para": "reconstruye la partida"
+    },
+    {
+     "nombre": "UseCase de StartNewGame",
+     "para": "la alternativa"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Cambia la partida en curso.",
+   "ebr": "Ninguna directa.",
+   "abr": "Solo ante `load-failed` cae a una partida nueva; cualquier otro fallo se devuelve tal cual.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/continue-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué existe aparte de `ContinueSavedGame`?",
+     "r": "Cada uno hace una sola cosa: uno continúa y este decide qué hacer si no se pudo. Así `ContinueSavedGame` no sabe empezar partidas."
+    },
+    {
+     "p": "¿Por qué no lanza una excepción si no puede continuar?",
+     "r": "Es un fallo esperado, así que viaja en `Result` con un código, y quien orquesta lo lee."
+    }
+   ],
+   "id": "app-ContinueOrStartGame",
+   "linea": 17,
+   "diagrama": "app-ContinueOrStartGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ApplyMove",
+   "repo": "app",
+   "tema": "Jugar un turno",
+   "ruta": "src/application/game/apply-move.ts",
+   "que_hace": "Juega una jugada en la partida en curso y devuelve el tablero, el puntaje y los eventos del turno.",
+   "disparador": "`GamePresenter.onMove()`: soltar una pieza o una pila, o deslizar en la pantalla de juego.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    },
+    {
+     "nombre": "GameEventPublisher",
+     "para": "entrega los eventos del turno (sonido y logros)"
+    },
+    {
+     "nombre": "ContinueOffer",
+     "para": "dice si hay que ofrecer «seguir jugando» (Merge)"
+    },
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "escribe o borra la partida guardada (opcional)"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que también devuelve datos para pintar el turno; CQS no es estricto.",
+   "ebr": "Todo el turno vive en el motor: `GameEngine.tryPlay()` llama a `BaseGameRules.playTurn()`, que valida, coloca, resuelve líneas, fusiones o cascada, puntúa y detecta el fin.",
+   "abr": "Publicar los eventos después de que el turno ya quedó guardado, ofrecer continuar, escribir la partida guardada y traducir los fallos a `Result`.",
+   "pruebas": [
+    "test/support/testing-api/moves/moves-testing-api.ts",
+    "test/support/testing-api/moves/game-lifecycle-testing-api.ts",
+    "test/support/testing-api/aspects/logged-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Dónde está la regla de que no se puede soltar en una casilla ocupada?",
+     "r": "En el dominio, en las reglas del juego. `ApplyMove` solo ve que el turno no fue aceptado y responde `move-rejected`; si la regla estuviera aquí, habría un caso de uso por juego."
+    },
+    {
+     "p": "¿Qué pasa si falla el sonido o los logros al publicar un evento?",
+     "r": "La jugada ya está guardada, así que la respuesta es de éxito y lleva el fallo en `failedDeliveries`, que la bitácora registra."
+    },
+    {
+     "p": "¿Por qué el motor no publica los eventos él mismo?",
+     "r": "El dominio no conoce puertos de la aplicación: el motor anota sus eventos y el caso de uso los toma con `takeEvents()` y los entrega."
+    }
+   ],
+   "id": "app-ApplyMove",
+   "linea": 45,
+   "diagrama": "app-ApplyMove",
+   "fichas": [
+    {
+     "id": "aop-use-case",
+     "numero": "1",
+     "titulo": "¿Cómo implementaron el AOP? ¿Qué tienen en común todos los casos de uso?"
+    },
+    {
+     "id": "pat-observer",
+     "numero": "20",
+     "titulo": "¿Cómo se entera el sonido de lo que pasa en el juego sin que el dominio lo conozca?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "respuesta-plana",
+     "pregunta": "¿Por qué el caso de uso no le devuelve el tablero o el motor a la pantalla?"
+    },
+    {
+     "id": "result-no-excepciones",
+     "pregunta": "¿Qué pasa si un caso de uso falla? ¿Por qué no lanzan excepciones?"
+    },
+    {
+     "id": "logros",
+     "pregunta": "¿Cómo se desbloquea un logro sin que cada juego sepa que existen los logros?"
+    },
+    {
+     "id": "variaciones-del-jurado",
+     "pregunta": "Cambien ahora el tamaño del tablero, la política de puntuación o la forma de una pieza. ¿Qué tocan?"
+    },
+    {
+     "id": "rel-uso",
+     "pregunta": "Dame un ejemplo de dependencia (uso) sin atributo en tu código."
+    },
+    {
+     "id": "solid-srp",
+     "pregunta": "¿Dónde aplican responsabilidad única y dónde se habría violado?"
+    },
+    {
+     "id": "solid-ocp",
+     "pregunta": "¿Dónde está abierto-cerrado y dónde se rompería?"
+    },
+    {
+     "id": "observer-donde",
+     "pregunta": "Muéstrame el Observer: ¿quién es el sujeto, quiénes observan y qué les pasan?"
+    },
+    {
+     "id": "iterator-o-observer",
+     "pregunta": "¿Por qué los eventos de una jugada no son un Iterator, si `ApplyMove` los recorre?"
+    },
+    {
+     "id": "secuencia-jugada",
+     "pregunta": "Hazme el diagrama de secuencia de una jugada: ¿quién llama a quién?"
+    },
+    {
+     "id": "generico-corrige-lsp",
+     "pregunta": "¿Por qué el puerto de los casos de uso es genérico? ¿Qué principio arregla?"
+    },
+    {
+     "id": "cqs-casos-de-uso",
+     "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?"
+    },
+    {
+     "id": "cuatro-pilares",
+     "pregunta": "¿Qué características tienen sus pruebas? No me hablen de la librería."
+    }
+   ]
+  },
+  {
+   "nombre": "PreviewMove",
+   "repo": "app",
+   "tema": "Jugar un turno",
+   "ruta": "src/application/game/preview-move.ts",
+   "que_hace": "Dice cuál de varias jugadas aceptaría el juego y qué casillas limpiaría, sin jugar ninguna.",
+   "disparador": "`GamePresenter.onPreview()`, mientras se arrastra una pieza (el verde y el rojo).",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta pura: el estado, el historial y el reloj quedan igual.",
+   "ebr": "`IGameRules.accepts()` decide si la jugada es válida y las reglas dicen qué se limpiaría.",
+   "abr": "Probar las jugadas en orden de preferencia y quedarse con la primera aceptada.",
+   "pruebas": [
+    "test/support/testing-api/game/preview-move-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué no simular la jugada sobre una copia?",
+     "r": "Un turno de prueba arrancaría el reloj del nivel por el decorador de tiempo. Preguntar a las reglas no cambia nada."
+    },
+    {
+     "p": "¿Por qué la vista no calcula si cabe la pieza?",
+     "r": "Repetiría una regla del juego en la capa de afuera. Aquí la regla vive una sola vez, en el dominio."
+    }
+   ],
+   "id": "app-PreviewMove",
+   "linea": 36,
+   "diagrama": "app-PreviewMove",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "UndoMove",
+   "repo": "app",
+   "tema": "Jugar un turno",
+   "ruta": "src/application/game/undo-move.ts",
+   "que_hace": "Deshace la última jugada.",
+   "disparador": "Botón de deshacer: `GamePresenter.onUndo()`.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    },
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "vuelve a escribir la partida guardada (opcional)"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve el tablero restaurado.",
+   "ebr": "El motor restaura el estado desde su historial de comandos; la variante dice si ofrece deshacer (`offersUndo()`).",
+   "abr": "Distinguir los fallos: `no-undo`, `nothing-to-undo` o `undo-failed` (en pausa).",
+   "pruebas": [
+    "test/support/testing-api/moves/undo-move-testing-api.ts",
+    "test/support/testing-api/moves/history-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Dónde está el patrón Command?",
+     "r": "En el motor, no en el caso de uso: cada jugada queda como un comando en el historial, y `UndoMove` solo pide `engine.undo()`."
+    },
+    {
+     "p": "¿Cómo sabe si ese juego permite deshacer sin preguntar cuál es?",
+     "r": "Se lo pregunta al motor con `offersUndo()`. No hay ningún `if` por juego."
+    }
+   ],
+   "id": "app-UndoMove",
+   "linea": 25,
+   "diagrama": "app-UndoMove",
+   "fichas": [
+    {
+     "id": "pruebas-testing-api-app",
+     "numero": "32",
+     "titulo": "¿Cómo escriben una prueba? ¿Qué es la Testing API?"
+    }
+   ],
+   "banco": []
+  },
+  {
+   "nombre": "RedoMove",
+   "repo": "app",
+   "tema": "Jugar un turno",
+   "ruta": "src/application/game/redo-move.ts",
+   "que_hace": "Rehace la última jugada deshecha.",
+   "disparador": "Botón de rehacer: `GamePresenter.onRedo()`.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    },
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "vuelve a escribir la partida guardada (opcional)"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve el tablero.",
+   "ebr": "El historial del motor decide si queda algo por rehacer (`canRedo()`).",
+   "abr": "Fallar sin cambiar nada con `nothing-to-redo` o `redo-failed`.",
+   "pruebas": [
+    "test/support/testing-api/moves/redo-move-testing-api.ts",
+    "test/support/testing-api/saved-game/redo-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Qué juego no rehace?",
+     "r": "El que usa un historial que nunca rehace responde siempre `nothing-to-redo`; el caso de uso no necesita saber cuál es."
+    },
+    {
+     "p": "¿Por qué no juntar deshacer y rehacer en un caso de uso?",
+     "r": "Cada puerto de entrada hace una cosa: sin banderas en la petición y con su propia entrada en la bitácora."
+    }
+   ],
+   "id": "app-RedoMove",
+   "linea": 24,
+   "diagrama": "app-RedoMove",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "PauseGame",
+   "repo": "app",
+   "tema": "Pausa y reloj",
+   "ruta": "src/application/game/pause-game.ts",
+   "que_hace": "Pausa la partida en curso.",
+   "disparador": "Botón de pausa, y cuando la app pasa a segundo plano: `GamePresenter.onPause()`.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando puro: no devuelve valor.",
+   "ebr": "`GameEngine.pause()`: en pausa no se aceptan jugadas y el tiempo del nivel no corre.",
+   "abr": "Responder `no-running-game` o `pause-failed` sin dejar escapar excepciones.",
+   "pruebas": [
+    "test/support/testing-api/moves/pause-game-testing-api.ts",
+    "test/support/testing-api/game/level-time-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cómo se impide jugar en pausa?",
+     "r": "Con State en el dominio: el motor cambia de fase y la fase de pausa rechaza la jugada. El caso de uso solo lo pide."
+    },
+    {
+     "p": "¿Para qué un caso de uso tan corto?",
+     "r": "Para que ninguna pantalla toque el motor y para que los aspectos también cubran esta acción."
+    }
+   ],
+   "id": "app-PauseGame",
+   "linea": 18,
+   "diagrama": "app-PauseGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ResumeGame",
+   "repo": "app",
+   "tema": "Pausa y reloj",
+   "ruta": "src/application/game/resume-game.ts",
+   "que_hace": "Reanuda la partida pausada.",
+   "disparador": "«Continuar» en el letrero de pausa: `GamePresenter.onResume()`.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando puro: no devuelve valor.",
+   "ebr": "`GameEngine.resume()`: vuelven las jugadas y el reloj cuenta desde ahora.",
+   "abr": "Responder con `Result` y no con excepciones.",
+   "pruebas": [
+    "test/support/testing-api/moves/pause-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Se cuenta el tiempo de la pausa en las estrellas?",
+     "r": "No. Es una regla del motor y su reloj, no de la pantalla."
+    },
+    {
+     "p": "¿Qué pasa si reanudo sin haber pausado?",
+     "r": "Nada: la partida queda como está."
+    }
+   ],
+   "id": "app-ResumeGame",
+   "linea": 17,
+   "diagrama": "app-ResumeGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ReadPlayTime",
+   "repo": "app",
+   "tema": "Pausa y reloj",
+   "ruta": "src/application/game/read-play-time.ts",
+   "que_hace": "Lee el tiempo jugado de la partida en curso.",
+   "disparador": "`GamePresenter.onTick()`, una vez por segundo en un juego con reloj.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta pura: no cambia la partida.",
+   "ebr": "`GameEngine.elapsedTime()`: no cuenta antes del primer turno ni en pausa, y se congela al terminar.",
+   "abr": "Devolver `undefined` en un juego sin reloj.",
+   "pruebas": [
+    "test/support/testing-api/game/read-play-time-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué la pantalla no lleva su propio cronómetro?",
+     "r": "Habría dos relojes que se desfasan y las reglas del tiempo quedarían en la vista. El dominio es el único dueño."
+    },
+    {
+     "p": "¿No llena la bitácora un caso de uso que corre cada segundo?",
+     "r": "Sí, cada llamada deja una entrada: es el costo de que el aspecto cubra todo sin excepciones. Es una limitación que se puede decir de frente."
+    }
+   ],
+   "id": "app-ReadPlayTime",
+   "linea": 21,
+   "diagrama": "app-ReadPlayTime",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "FindSavedGame",
+   "repo": "app",
+   "tema": "Partida guardada",
+   "ruta": "src/application/game/find-saved-game.ts",
+   "que_hace": "Dice si hay una partida guardada de lo que se está abriendo.",
+   "disparador": "`OpenGame`. Ninguna pantalla lo llama directamente.",
+   "puertos": [
+    {
+     "nombre": "ContinuableSavedGame",
+     "para": "lee el registro guardado"
+    },
+    {
+     "nombre": "ProgressRepository (solo `owner`)",
+     "para": "de quién es la partida"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: no crea partida ni cambia nada.",
+   "ebr": "Ninguna directa.",
+   "abr": "Una partida de un nivel solo cuenta para ese nivel; distinguir «dañada» (`load-failed`) de «no se pudo leer» (`read-failed`).",
+   "pruebas": [
+    "test/support/testing-api/saved-game/continue-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué pide solo `Pick<ProgressRepository, 'owner'>`?",
+     "r": "Segregación de interfaces: depende únicamente del método que usa."
+    },
+    {
+     "p": "¿Qué hay guardado?",
+     "r": "No el tablero, sino el sorteo, las jugadas y unos valores de control para volver a jugarlas."
+    }
+   ],
+   "id": "app-FindSavedGame",
+   "linea": 30,
+   "diagrama": "app-FindSavedGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ContinueSavedGame",
+   "repo": "app",
+   "tema": "Partida guardada",
+   "ruta": "src/application/game/continue-saved-game.ts",
+   "que_hace": "Reconstruye la partida guardada volviendo a jugar sus jugadas.",
+   "disparador": "`ContinueOrStartGame`.",
+   "puertos": [
+    {
+     "nombre": "ContinuableSavedGame",
+     "para": "lee el registro y deja la partida en curso"
+    },
+    {
+     "nombre": "GameFactories",
+     "para": "crea la partida del mismo sorteo"
+    },
+    {
+     "nombre": "ProgressRepository (solo `owner`)",
+     "para": "de quién es la partida"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando: pone la partida reconstruida como partida en curso.",
+   "ebr": "El motor repite las acciones con `replay()` por el mismo ciclo de turno, así que puntaje, bandeja y deshacer salen solos.",
+   "abr": "Comparar el resultado con los valores de control y rechazar el registro si no coincide.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/continue-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué repetir jugadas en vez de guardar el tablero?",
+     "r": "Con la semilla y las jugadas se recupera todo, también el historial para deshacer, sin serializar el estado interno del motor."
+    },
+    {
+     "p": "¿Y si cambian una regla después de guardar?",
+     "r": "La repetición da otros valores, el caso de uso responde `load-failed` y se empieza una partida nueva."
+    }
+   ],
+   "id": "app-ContinueSavedGame",
+   "linea": 38,
+   "diagrama": "app-ContinueSavedGame",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "partida-guardada",
+     "pregunta": "Cierro la app en medio de una partida. ¿Qué se guarda y qué pasa si no se puede recuperar?"
+    }
+   ]
+  },
+  {
+   "nombre": "KeepSavedGame",
+   "repo": "app",
+   "tema": "Partida guardada",
+   "ruta": "src/application/game/keep-saved-game.ts",
+   "que_hace": "Vuelve a escribir la partida en curso para que no se pierda el tiempo jugado.",
+   "disparador": "`GamePresenter.onKeep()`: al salir de la pantalla o cuando la app pasa a segundo plano.",
+   "puertos": [
+    {
+     "nombre": "GameRepository",
+     "para": "da el motor de la partida en curso"
+    },
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "escribe el registro"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando.",
+   "ebr": "Ninguna directa: solo se guarda una partida en curso.",
+   "abr": "No escribir nada si no hay partida o ya terminó; un fallo de escritura no rompe nada, queda como `saveFailure`.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/saved-level-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "`ApplyMove` ya guarda, ¿para qué este?",
+     "r": "Por el reloj: si pasan minutos sin jugar y se cierra la app, el registro debe tener el tiempo de ese momento."
+    },
+    {
+     "p": "¿Quién sabe que la app se fue al fondo?",
+     "r": "La pantalla, que es capa 4. El caso de uso solo recibe la orden y no conoce React Native."
+    }
+   ],
+   "id": "app-KeepSavedGame",
+   "linea": 23,
+   "diagrama": "app-KeepSavedGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "EndSavedGame",
+   "repo": "app",
+   "tema": "Partida guardada",
+   "ruta": "src/application/game/end-saved-game.ts",
+   "que_hace": "Cierra la partida guardada que una partida nueva reemplaza, salvando su puntaje si hace falta.",
+   "disparador": "`StartNewGame`.",
+   "puertos": [
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "sabe cómo se cierra la partida de cada tipo de juego"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando.",
+   "ebr": "Ninguna directa.",
+   "abr": "En un juego sin niveles anota el puntaje pendiente antes de borrar; si guardar falla, conserva el registro.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cómo distingue Lines de Fit sin un `if`?",
+     "r": "Por polimorfismo: `SavedGameKeeper` tiene una clase para juegos sin niveles y otra para juegos con niveles."
+    },
+    {
+     "p": "¿Se pierde el récord si dejo una partida de Lines a medias?",
+     "r": "No: su puntaje queda pendiente y se anota en el progreso cuando se reemplaza."
+    }
+   ],
+   "id": "app-EndSavedGame",
+   "linea": 22,
+   "diagrama": "app-EndSavedGame",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "FinishGame",
+   "repo": "app",
+   "tema": "Fin de partida y progreso",
+   "ruta": "src/application/game/finish-game.ts",
+   "que_hace": "Cierra una partida terminada: guarda el resultado y dice qué se puede hacer después.",
+   "disparador": "`ResultPresenter.onFinish()`, cuando una jugada devuelve un resultado que termina la partida.",
+   "puertos": [
+    {
+     "nombre": "GameEnd",
+     "para": "lo que cambia entre juegos con niveles y sin ellos"
+    },
+    {
+     "nombre": "UseCase de SaveProgress",
+     "para": "guarda"
+    },
+    {
+     "nombre": "UseCase de ListLevels",
+     "para": "busca el nivel siguiente"
+    },
+    {
+     "nombre": "UseCase de SyncProgress",
+     "para": "deja la sincronización pendiente"
+    },
+    {
+     "nombre": "SavedGameKeeper",
+     "para": "borra la partida guardada"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve el resumen para el letrero.",
+   "ebr": "`Outcome.endsTheGame()`, el estado de cada nivel (`LevelStatus`) y el progreso que conserva solo el mejor resultado.",
+   "abr": "Ser el único dueño del orden «primero guardar, después sincronizar», y ofrecer siguiente nivel, reintentar o empezar de nuevo.",
+   "pruebas": [
+    "test/support/testing-api/finish/finish-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿`FinishGame` tiene reglas de negocio?",
+     "r": "No de empresa: son reglas de aplicación, el orden de guardar y sincronizar y qué se ofrece. Quién gana lo decide el dominio."
+    },
+    {
+     "p": "¿Cómo trata distinto a Lines y a Sort sin preguntar cuál es?",
+     "r": "Recibe un `GameEnd`: `EndlessGameEnd` o `LevelGameEnd`. Un tipo nuevo de juego agrega una clase y `FinishGame` no cambia."
+    },
+    {
+     "p": "¿Y si no hay internet al terminar?",
+     "r": "El resultado ya está en el teléfono. La sincronización queda pendiente, se corre después y el siguiente guardado la repite."
+    }
+   ],
+   "id": "app-FinishGame",
+   "linea": 112,
+   "diagrama": "app-FinishGame",
+   "fichas": [
+    {
+     "id": "reglas-empresa-aplicacion",
+     "numero": "31",
+     "titulo": "Dame un ejemplo de regla de negocio de empresa y uno de regla de aplicación."
+    }
+   ],
+   "banco": [
+    {
+     "id": "jugadas-y-nivel",
+     "pregunta": "Cuando termina una partida, ¿de dónde salen las jugadas y el nivel que se guardan?"
+    },
+    {
+     "id": "empresa-o-aplicacion",
+     "pregunta": "¿Cómo deciden si una regla va en el dominio o en el caso de uso?"
+    },
+    {
+     "id": "senora-carmen-clasificar",
+     "pregunta": "Clasifiquen con la señora Carmen: limpiar con 10 fichas, guardar solo el mejor resultado y sincronizar al ganar."
+    },
+    {
+     "id": "regla-mezclada",
+     "pregunta": "«Al ganar un nivel se dan estrellas, se guarda y se desbloquea el siguiente». ¿Es de empresa o de aplicación?"
+    }
+   ]
+  },
+  {
+   "nombre": "SaveProgress",
+   "repo": "app",
+   "tema": "Fin de partida y progreso",
+   "ruta": "src/application/progress/save-progress.ts",
+   "que_hace": "Guarda el resultado de una partida en el progreso local y dice si es un récord nuevo.",
+   "disparador": "`FinishGame`.",
+   "puertos": [
+    {
+     "nombre": "ProgressRepository",
+     "para": "lee el dueño y actualiza el progreso"
+    },
+    {
+     "nombre": "PlayedCopies",
+     "para": "da el modelo de progreso de la copia del nivel jugada"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que responde `newRecord`.",
+   "ebr": "`IProgressModel.record()` decide si mejora: más estrellas, menos movimientos, menos tiempo; o más puntaje en los juegos sin niveles.",
+   "abr": "Leer la copia jugada antes del primer `await` y escribir solo con `update()` para no pisarse con una sincronización.",
+   "pruebas": [
+    "test/support/testing-api/saved-progress/save-progress-testing-api.ts",
+    "test/support/testing-api/saved-progress/save-progress-stars-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Quién decide si es récord?",
+     "r": "El dominio, a través del modelo de progreso de la variante. El caso de uso solo lo pide y devuelve la respuesta."
+    },
+    {
+     "p": "¿Qué pasa si se guarda y se sincroniza a la vez?",
+     "r": "`update()` hace una cola por dueño y juego, así ningún resultado se pierde."
+    },
+    {
+     "p": "¿Guarda también en el backend?",
+     "r": "No. Solo local; subir es trabajo de `SyncProgress`. Una clase, una razón para cambiar."
+    }
+   ],
+   "id": "app-SaveProgress",
+   "linea": 45,
+   "diagrama": "app-SaveProgress",
+   "fichas": [
+    {
+     "id": "capas-puerto-progreso",
+     "numero": "23",
+     "titulo": "Muéstrame un puerto y sus adaptadores, en la app y en el backend."
+    }
+   ],
+   "banco": [
+    {
+     "id": "jugadas-y-nivel",
+     "pregunta": "Cuando termina una partida, ¿de dónde salen las jugadas y el nivel que se guardan?"
+    },
+    {
+     "id": "regla-mezclada",
+     "pregunta": "«Al ganar un nivel se dan estrellas, se guarda y se desbloquea el siguiente». ¿Es de empresa o de aplicación?"
+    }
+   ]
+  },
+  {
+   "nombre": "SaveOwnedProgress",
+   "repo": "app",
+   "tema": "Fin de partida y progreso",
+   "ruta": "src/application/progress/save-progress.ts",
+   "que_hace": "Guarda un resultado en el progreso de un dueño que ya se leyó.",
+   "disparador": "La partida guardada de un juego sin niveles, para anotar el puntaje de una partida dejada.",
+   "puertos": [
+    {
+     "nombre": "SaveProgress",
+     "para": "hace el guardado"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando.",
+   "ebr": "La misma de `SaveProgress`.",
+   "abr": "Que el puntaje pendiente vaya al mismo dueño del registro, aunque haya cambiado la sesión.",
+   "pruebas": [
+    "test/support/testing-api/saved-game/redo-saved-game-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Para qué una clase de tres líneas?",
+     "r": "Es otra petición (dueño y resultado). Al ser un `UseCase`, se envuelve en la misma bitácora."
+    },
+    {
+     "p": "¿Por qué aparece como `SaveProgress` en la bitácora?",
+     "r": "Porque para quien lee el registro es la misma acción: la raíz le pone ese nombre."
+    }
+   ],
+   "id": "app-SaveOwnedProgress",
+   "linea": 91,
+   "diagrama": "app-SaveOwnedProgress",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "LoadProgress",
+   "repo": "app",
+   "tema": "Fin de partida y progreso",
+   "ruta": "src/application/progress/load-progress.ts",
+   "que_hace": "Lee el récord de un juego guardado en el teléfono.",
+   "disparador": "El mapa (`HomePresenter.onOpen()`), el letrero de récord de la partida y el fin de un juego sin niveles.",
+   "puertos": [
+    {
+     "nombre": "ProgressRepository",
+     "para": "lee el progreso del dueño"
+    },
+    {
+     "nombre": "PendingScores",
+     "para": "puntajes de partidas guardadas, sin anotarlos"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: nunca escribe, ni siquiera crea un progreso vacío.",
+   "ebr": "`GameProgress.bestScore()`.",
+   "abr": "Mostrar el mayor entre el récord guardado y los puntajes pendientes, y devolver un dato plano, no el objeto del dominio.",
+   "pruebas": [
+    "test/support/testing-api/saved-progress/load-progress-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué devuelve `ProgressSummary` y no `GameProgress`?",
+     "r": "Para que la capa de afuera no pueda modificar el progreso: recibe solo lo que va a mostrar."
+    },
+    {
+     "p": "¿Funciona sin internet?",
+     "r": "Sí: el almacén es el teléfono; el backend solo sincroniza."
+    }
+   ],
+   "id": "app-LoadProgress",
+   "linea": 32,
+   "diagrama": "app-LoadProgress",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "SyncProgress",
+   "repo": "app",
+   "tema": "Fin de partida y progreso",
+   "ruta": "src/application/progress/sync-progress.ts",
+   "que_hace": "Sube el progreso local de un juego al backend y mezcla la respuesta.",
+   "disparador": "El presentador corre la sincronización pendiente que devuelven `FinishGame`, `Login`, `Register` y la partida guardada.",
+   "puertos": [
+    {
+     "nombre": "SessionStore",
+     "para": "la sesión y su token"
+    },
+    {
+     "nombre": "ProgressRepository",
+     "para": "lee y actualiza el progreso local"
+    },
+    {
+     "nombre": "AnonymousProgress",
+     "para": "une lo jugado sin cuenta"
+    },
+    {
+     "nombre": "ProgressGateway",
+     "para": "habla con la API"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect (optional)"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando sin valor de retorno.",
+   "ebr": "`GameProgress.mergeWith()` se queda con el mejor resultado de cada nivel; `withTimedResultsOnly()` filtra los que no tienen tiempo.",
+   "abr": "Sin sesión no hace nada; con sesión une lo anónimo, envía y mezcla, sin perder nada si falla a mitad.",
+   "pruebas": [
+    "test/support/testing-api/progress/sync-progress-testing-api.ts",
+    "test/support/testing-api/progress/sync-progress-owner-testing-api.ts",
+    "test/support/testing-api/session/session-aspect-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "Jugué sin internet, ¿qué gana al sincronizar?",
+     "r": "El mejor resultado. La respuesta del servidor se mezcla sobre lo que haya en ese momento, no lo reemplaza."
+    },
+    {
+     "p": "¿Por qué el aspecto de sesión es opcional aquí?",
+     "r": "Jugar sin cuenta es válido: sin sesión el caso de uso no hace nada. El aspecto solo borra una sesión que el backend rechazó."
+    },
+    {
+     "p": "¿Qué pasa si el token venció?",
+     "r": "Llega `session-expired`, el aspecto borra la sesión, la app pide entrar y el progreso local se conserva."
+    }
+   ],
+   "id": "app-SyncProgress",
+   "linea": 40,
+   "diagrama": "app-SyncProgress",
+   "fichas": [
+    {
+     "id": "reglas-empresa-aplicacion",
+     "numero": "31",
+     "titulo": "Dame un ejemplo de regla de negocio de empresa y uno de regla de aplicación."
+    }
+   ],
+   "banco": [
+    {
+     "id": "local-es-el-almacen",
+     "pregunta": "¿Por qué no un repositorio que use la API si hay sesión y el almacenamiento local si no?"
+    },
+    {
+     "id": "empresa-o-aplicacion",
+     "pregunta": "¿Cómo deciden si una regla va en el dominio o en el caso de uso?"
+    },
+    {
+     "id": "solid-dip",
+     "pregunta": "¿Dónde aplican inversión de dependencias? ¿Qué es alto nivel aquí?"
+    },
+    {
+     "id": "puertos-entrada-salida",
+     "pregunta": "¿Qué es un puerto de entrada y qué es uno de salida en su proyecto?"
+    },
+    {
+     "id": "controlador-no-adaptador",
+     "pregunta": "¿El controlador es un adaptador? Ustedes lo tienen en una carpeta que se llama `adapters`."
+    },
+    {
+     "id": "cqs-casos-de-uso",
+     "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?"
+    }
+   ]
+  },
+  {
+   "nombre": "ListLevels",
+   "repo": "app",
+   "tema": "Niveles, estrellas y logros",
+   "ruta": "src/application/levels/list-levels.ts",
+   "que_hace": "Lista los niveles de un juego y una figura con su estado y sus estrellas.",
+   "disparador": "El selector de niveles (`LevelSelectorPresenter.onOpen()`), el mapa y `FinishGame`.",
+   "puertos": [
+    {
+     "nombre": "LevelRepository",
+     "para": "los niveles, incluidos los del backend"
+    },
+    {
+     "nombre": "ProgressRepository",
+     "para": "el progreso del dueño"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: no escribe.",
+   "ebr": "`LevelStatus.ofFigure()`: ordena y decide completado, abierto o bloqueado.",
+   "abr": "Juntar niveles y progreso, sumar estrellas, contar completados y decidir qué nivel ofrece ranking.",
+   "pruebas": [
+    "test/support/testing-api/levels/list-levels-testing-api.ts",
+    "test/support/testing-api/levels/list-levels-backend-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cómo sabe si los niveles vienen del teléfono o del backend?",
+     "r": "No lo sabe: depende del puerto `LevelRepository` y la raíz de composición decide el adaptador."
+    },
+    {
+     "p": "¿Por qué el candado no es un campo guardado?",
+     "r": "Se deduce del progreso y del orden, así nunca queda contradiciendo lo que ya se ganó."
+    }
+   ],
+   "id": "app-ListLevels",
+   "linea": 42,
+   "diagrama": "app-ListLevels",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "cqs-casos-de-uso",
+     "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?"
+    },
+    {
+     "id": "regla-mezclada",
+     "pregunta": "«Al ganar un nivel se dan estrellas, se guarda y se desbloquea el siguiente». ¿Es de empresa o de aplicación?"
+    }
+   ]
+  },
+  {
+   "nombre": "CountStars",
+   "repo": "app",
+   "tema": "Niveles, estrellas y logros",
+   "ruta": "src/application/levels/count-stars.ts",
+   "que_hace": "Suma las estrellas de todos los juegos de la figura para el mapa.",
+   "disparador": "El mapa de mundos (`HomePresenter.onOpen()`).",
+   "puertos": [
+    {
+     "nombre": "UseCase de ListLevels",
+     "para": "las estrellas de cada juego"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "La suma usa el objeto de valor `Stars`.",
+   "abr": "Un juego cuya lista falla no suma, en vez de romper el total.",
+   "pruebas": [
+    "test/support/testing-api/levels/count-stars-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué no sumar en el presentador?",
+     "r": "Qué cuenta como estrella del mapa es una regla de la aplicación; el presentador solo da formato."
+    },
+    {
+     "p": "¿Por qué reutiliza `ListLevels`?",
+     "r": "Para no repetir la regla de qué niveles cuentan: hay un solo lugar que la sabe."
+    }
+   ],
+   "id": "app-CountStars",
+   "linea": 26,
+   "diagrama": "app-CountStars",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "ListAchievements",
+   "repo": "app",
+   "tema": "Niveles, estrellas y logros",
+   "ruta": "src/application/achievements/list-achievements.ts",
+   "que_hace": "Lista los logros y dice cuáles están cumplidos.",
+   "disparador": "La pantalla de logros (`AchievementsPresenter.onOpen()`).",
+   "puertos": [
+    {
+     "nombre": "LevelRepository",
+     "para": "niveles"
+    },
+    {
+     "nombre": "ProgressRepository",
+     "para": "progreso y dueño"
+    },
+    {
+     "nombre": "AchievementCounterRepository",
+     "para": "contadores de cada juego"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: no escribe.",
+   "ebr": "Cada meta del dominio decide con `AchievementGoal.isReachedBy()` usando niveles, progreso y contadores.",
+   "abr": "Cargar los datos de cada juego una sola vez y respetar el orden de la lista que entrega la raíz.",
+   "pruebas": [
+    "test/support/testing-api/achievements/list-achievements-testing-api.ts",
+    "test/support/testing-api/achievements/achievement-owners-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cómo agrego un logro?",
+     "r": "Con una meta nueva en la lista de logros registrados y su texto; este caso de uso no cambia."
+    },
+    {
+     "p": "¿Los logros se guardan como «cumplido»?",
+     "r": "No: se calculan del progreso y los contadores, que sí se guardan."
+    }
+   ],
+   "id": "app-ListAchievements",
+   "linea": 39,
+   "diagrama": "app-ListAchievements",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "logros",
+     "pregunta": "¿Cómo se desbloquea un logro sin que cada juego sepa que existen los logros?"
+    }
+   ]
+  },
+  {
+   "nombre": "CountMoveEvent",
+   "repo": "app",
+   "tema": "Niveles, estrellas y logros",
+   "ruta": "src/application/achievements/count-move-event.ts",
+   "que_hace": "Cuenta un evento de una jugada para los logros.",
+   "disparador": "No es una pantalla: `AchievementCounterListener`, un observador de `GameEventBus`.",
+   "puertos": [
+    {
+     "nombre": "AchievementCounterRepository",
+     "para": "lee y guarda los contadores"
+    },
+    {
+     "nombre": "ProgressRepository (solo `owner`)",
+     "para": "de quién son"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "Se envuelve aunque lo llame un observador y no una pantalla.",
+   "cqs": "comando",
+   "cqs_nota": "Comando sin valor de retorno.",
+   "ebr": "El evento anota su propia cuenta: `event.recordIn(counters)`.",
+   "abr": "Contadores por dueño y por juego; si no se pueden leer, no escribe encima.",
+   "pruebas": [
+    "test/support/testing-api/achievements/count-move-event-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué los juegos no saben que hay logros?",
+     "r": "Observer: el motor anota eventos, el bus los entrega y este caso de uso cuenta."
+    },
+    {
+     "p": "Si deshago la jugada, ¿se descuenta?",
+     "r": "No: un evento es un hecho que ya pasó."
+    }
+   ],
+   "id": "app-CountMoveEvent",
+   "linea": 29,
+   "diagrama": "app-CountMoveEvent",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "logros",
+     "pregunta": "¿Cómo se desbloquea un logro sin que cada juego sepa que existen los logros?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetGlobalLeaderboard",
+   "repo": "app",
+   "tema": "Rankings",
+   "ruta": "src/application/leaderboard/get-global-leaderboard.ts",
+   "que_hace": "Lee el ranking global de un juego desde el backend.",
+   "disparador": "La pantalla de ranking sin nivel (`LeaderboardPresenter.onOpen()`).",
+   "puertos": [
+    {
+     "nombre": "SessionStore",
+     "para": "el token"
+    },
+    {
+     "nombre": "LeaderboardGateway",
+     "para": "habla con la API"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect (required)"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "Ninguna en la app: el orden del ranking lo decide el dominio del backend.",
+   "abr": "Pedir el ranking con la sesión y convertir los fallos a códigos.",
+   "pruebas": [
+    "test/support/testing-api/leaderboard/leaderboard-testing-api.ts",
+    "test/support/testing-api/leaderboard/leaderboard-backend-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Dónde está la regla «el ranking necesita sesión»?",
+     "r": "En `SessionAspect` con `required`, fuera del caso de uso: sin sesión ni se ejecuta."
+    },
+    {
+     "p": "¿Por qué un caso de uso casi vacío?",
+     "r": "Es el puerto de entrada: da a la pantalla un contrato, admite aspectos y la separa de la red."
+    }
+   ],
+   "id": "app-GetGlobalLeaderboard",
+   "linea": 22,
+   "diagrama": "app-GetGlobalLeaderboard",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "GetLevelLeaderboard",
+   "repo": "app",
+   "tema": "Rankings",
+   "ruta": "src/application/leaderboard/get-level-leaderboard.ts",
+   "que_hace": "Lee el ranking de un nivel de Fit o Sort.",
+   "disparador": "La pantalla de ranking de un nivel (`LeaderboardPresenter.onOpen()`).",
+   "puertos": [
+    {
+     "nombre": "SessionStore",
+     "para": "el token"
+    },
+    {
+     "nombre": "LeaderboardGateway",
+     "para": "habla con la API"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect (required)"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "Ninguna en la app.",
+   "abr": "La lectura y sus fallos se comparten con el ranking global en `readBoard()`.",
+   "pruebas": [
+    "test/support/testing-api/leaderboard/leaderboard-testing-api.ts",
+    "test/support/testing-api/leaderboard/leaderboard-backend-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué dos casos de uso y no uno con `levelId` opcional?",
+     "r": "Cada tablero tiene su petición y su fallo propio (`level-has-no-board`); un opcional escondería dos operaciones en una."
+    },
+    {
+     "p": "¿No repiten código?",
+     "r": "Lo común está en la función `readBoard()`."
+    }
+   ],
+   "id": "app-GetLevelLeaderboard",
+   "linea": 23,
+   "diagrama": "app-GetLevelLeaderboard",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "Login",
+   "repo": "app",
+   "tema": "Cuenta y sesión",
+   "ruta": "src/application/account/login.ts",
+   "que_hace": "Inicia sesión y une el progreso jugado sin cuenta.",
+   "disparador": "La pantalla de cuenta (`AccountPresenter.onLogin()`).",
+   "puertos": [
+    {
+     "nombre": "AccountGateway",
+     "para": "pide la sesión a la API"
+    },
+    {
+     "nombre": "SessionStore",
+     "para": "guarda la sesión en almacenamiento seguro"
+    },
+    {
+     "nombre": "AnonymousAdoption",
+     "para": "une el progreso anónimo (servicio de aplicación)"
+    },
+    {
+     "nombre": "SignInSync",
+     "para": "sincronización pendiente"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve la sesión y la sincronización pendiente.",
+   "ebr": "La mezcla de progreso usa la regla del dominio de quedarse con el mejor resultado.",
+   "abr": "El orden fijo: unir lo anónimo al dueño anterior, guardar la sesión y después cambiar de dueño.",
+   "pruebas": [
+    "test/support/testing-api/account/account-testing-api.ts",
+    "test/support/testing-api/account/previous-owner-testing-api.ts",
+    "test/support/testing-api/account/sign-in-sync-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "Hazme el camino del inicio de sesión.",
+     "r": "Pantalla → `AccountPresenter` → `Login` (con bitácora) → `AccountGateway` → `SessionStore`, y la sincronización corre después de mostrar al usuario."
+    },
+    {
+     "p": "¿Por qué el caso de uso no usa `fetch`?",
+     "r": "Depende del puerto `AccountGateway`; `ApiAccountGateway`, en adaptadores, es quien habla HTTP."
+    },
+    {
+     "p": "¿Qué pasa si falla la unión del progreso?",
+     "r": "Si es con el dueño anterior, no se guarda la sesión nueva. Si es con el nuevo, la sesión queda y la próxima sincronización reintenta."
+    }
+   ],
+   "id": "app-Login",
+   "linea": 23,
+   "diagrama": "app-Login",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "sesion-jwt",
+     "pregunta": "¿Qué es una sesión en tu proyecto y cuánto dura?"
+    },
+    {
+     "id": "secuencia-login",
+     "pregunta": "¿Y el inicio de sesión? Desde el botón hasta que queda guardada."
+    }
+   ]
+  },
+  {
+   "nombre": "Register",
+   "repo": "app",
+   "tema": "Cuenta y sesión",
+   "ruta": "src/application/account/register.ts",
+   "que_hace": "Crea la cuenta y deja la sesión iniciada.",
+   "disparador": "La pantalla de cuenta (`AccountPresenter.onRegister()`).",
+   "puertos": [
+    {
+     "nombre": "AccountGateway",
+     "para": "crea la cuenta"
+    },
+    {
+     "nombre": "SessionStore",
+     "para": "guarda la sesión"
+    },
+    {
+     "nombre": "AnonymousAdoption",
+     "para": "une el progreso anónimo"
+    },
+    {
+     "nombre": "SignInSync",
+     "para": "sincronización pendiente"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve la sesión.",
+   "ebr": "Las reglas de usuario y contraseña las aplica el backend en su dominio.",
+   "abr": "Igual que `Login`, compartido en `keptSession()`.",
+   "pruebas": [
+    "test/support/testing-api/account/account-testing-api.ts",
+    "test/support/testing-api/account/account-backend-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "`Register` y `Login` son casi iguales, ¿no es duplicado?",
+     "r": "Lo común está en `keptSession()`; cambia solo qué se le pide al gateway."
+    },
+    {
+     "p": "¿Qué pasa si la cuenta se crea pero el teléfono no guarda la sesión?",
+     "r": "Responde `session-not-kept`: hay que iniciar sesión, no registrarse otra vez."
+    }
+   ],
+   "id": "app-Register",
+   "linea": 23,
+   "diagrama": "app-Register",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "LoadAccount",
+   "repo": "app",
+   "tema": "Cuenta y sesión",
+   "ruta": "src/application/account/load-account.ts",
+   "que_hace": "Lee quién tiene la sesión iniciada en el teléfono.",
+   "disparador": "La pantalla de cuenta (`AccountPresenter.onOpen()`) y la de juego, para quitar el aviso de iniciar sesión.",
+   "puertos": [
+    {
+     "nombre": "SessionStore",
+     "para": "lee la sesión"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: no envía ninguna petición.",
+   "ebr": "Ninguna.",
+   "abr": "Traducir un fallo de lectura a `load-failed`.",
+   "pruebas": [
+    "test/support/testing-api/account/sign-out-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Verifica que el token siga válido?",
+     "r": "No: la app no autoriza. El backend revisa el token en cada petición protegida."
+    },
+    {
+     "p": "¿Por qué la pantalla no lee el almacenamiento?",
+     "r": "Sería la capa 4 saltándose la aplicación; con el caso de uso, además, queda en la bitácora."
+    }
+   ],
+   "id": "app-LoadAccount",
+   "linea": 10,
+   "diagrama": "app-LoadAccount",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "SignOut",
+   "repo": "app",
+   "tema": "Cuenta y sesión",
+   "ruta": "src/application/account/sign-out.ts",
+   "que_hace": "Cierra la sesión sin borrar el progreso.",
+   "disparador": "La pantalla de cuenta (`AccountPresenter.onSignOut()`).",
+   "puertos": [
+    {
+     "nombre": "SessionStore",
+     "para": "olvida sesión y dueño"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando puro.",
+   "ebr": "Ninguna.",
+   "abr": "Después de salir, lo que se juegue es anónimo y el progreso de la cuenta queda bajo su clave.",
+   "pruebas": [
+    "test/support/testing-api/account/sign-out-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Se pierde el progreso al salir?",
+     "r": "No: queda guardado por usuario y reaparece al volver a entrar."
+    },
+    {
+     "p": "¿Hay que avisar al servidor?",
+     "r": "No: la sesión es un JWT sin estado en el servidor; basta con olvidarlo. No se puede revocar antes de que venza, y eso es una limitación."
+    }
+   ],
+   "id": "app-SignOut",
+   "linea": 10,
+   "diagrama": "app-SignOut",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "LoadSettings",
+   "repo": "app",
+   "tema": "Ajustes",
+   "ruta": "src/application/settings/load-settings.ts",
+   "que_hace": "Lee los ajustes del teléfono y prepara el sonido antes de la primera pantalla.",
+   "disparador": "La raíz de composición (`loadSettings()`), antes de mostrar la primera pantalla.",
+   "puertos": [
+    {
+     "nombre": "SettingsStore",
+     "para": "lee lo guardado"
+    },
+    {
+     "nombre": "SoundSwitch",
+     "para": "silencia o activa el sonido"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Devuelve los ajustes, pero además ajusta el sonido: es una consulta con un efecto.",
+   "ebr": "Ninguna de juego; `Settings.initial` es español y con sonido.",
+   "abr": "Si no hay nada o está dañado, usar los ajustes iniciales sin escribir encima.",
+   "pruebas": [
+    "test/support/testing-api/settings/settings-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Cumple CQS?",
+     "r": "No del todo: lee y además aplica el silencio. Se hace así para que nada suene antes de conocer la elección."
+    },
+    {
+     "p": "¿Por qué no lee directo `AsyncStorage`?",
+     "r": "Depende del puerto `SettingsStore`; la tecnología está detrás, en capas de afuera."
+    }
+   ],
+   "id": "app-LoadSettings",
+   "linea": 16,
+   "diagrama": "app-LoadSettings",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "UpdateSettings",
+   "repo": "app",
+   "tema": "Ajustes",
+   "ruta": "src/application/settings/update-settings.ts",
+   "que_hace": "Guarda el idioma o el silencio sobre los ajustes que ya había.",
+   "disparador": "El letrero de ajustes del inicio y del mapa (`HomePresenter.onChooseLanguage()` y `onChooseSound()`).",
+   "puertos": [
+    {
+     "nombre": "SettingsStore",
+     "para": "lee y guarda"
+    },
+    {
+     "nombre": "SoundSwitch",
+     "para": "aplica el silencio"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve los ajustes completos.",
+   "ebr": "`Settings` es inmutable: `withLanguage()` y `withMuted()`.",
+   "abr": "Encadenar las llamadas para que dos cambios rápidos no se pisen.",
+   "pruebas": [
+    "test/support/testing-api/settings/settings-testing-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Qué pasa si toco idioma y sonido muy rápido?",
+     "r": "Las llamadas van en cola: cada una lee lo que dejó la anterior."
+    },
+    {
+     "p": "¿Cómo agrego un tercer idioma?",
+     "r": "Con su catálogo de textos y el nuevo valor de idioma; este caso de uso no cambia."
+    }
+   ],
+   "id": "app-UpdateSettings",
+   "linea": 27,
+   "diagrama": "app-UpdateSettings",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "RegisterUseCase",
+   "repo": "api",
+   "tema": "Cuenta y sesión (API)",
+   "ruta": "src/application/auth/register.use-case.ts",
+   "que_hace": "Crea un usuario guardando el hash de la contraseña, nunca la contraseña.",
+   "disparador": "`POST /v1/auth/register` (`AuthController`), con límite de intentos.",
+   "puertos": [
+    {
+     "nombre": "UserRepository",
+     "para": "revisa el nombre y agrega el usuario"
+    },
+    {
+     "nombre": "PasswordHasher",
+     "para": "calcula el hash"
+    },
+    {
+     "nombre": "UserIdGenerator",
+     "para": "crea el identificador"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "En la bitácora se llama `RegisterUser`, el nombre de su puerto de entrada.",
+   "cqs": "comando",
+   "cqs_nota": "Comando que devuelve el `UserId` creado.",
+   "ebr": "`Username` y `Password` son objetos de valor con sus reglas; `User.register()` crea la entidad.",
+   "abr": "Comprobar que el nombre esté libre (sin distinguir mayúsculas), y responder `username-taken` también si otro lo tomó justo antes de guardar.",
+   "pruebas": [
+    "test/support/testing-api/register.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Dónde validan la contraseña?",
+     "r": "En el objeto de valor `Password`, en el dominio. Al caso de uso le llega ya construida, así que no puede llegar una inválida."
+    },
+    {
+     "p": "¿Por qué el generador de ids es un puerto?",
+     "r": "Para que el caso de uso no dependa de la librería de azar y la prueba fije el id."
+    },
+    {
+     "p": "¿Qué pasa si dos se registran con el mismo nombre a la vez?",
+     "r": "La revisión previa puede pasar en los dos; `add()` falla para el segundo y se responde `username-taken`."
+    }
+   ],
+   "id": "api-RegisterUseCase",
+   "linea": 22,
+   "diagrama": "api-RegisterUseCase",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "LoginUseCase",
+   "repo": "api",
+   "tema": "Cuenta y sesión (API)",
+   "ruta": "src/application/auth/login.use-case.ts",
+   "que_hace": "Comprueba usuario y contraseña y emite el token de sesión.",
+   "disparador": "`POST /v1/auth/login` (`AuthController`), con límite de intentos.",
+   "puertos": [
+    {
+     "nombre": "UserRepository",
+     "para": "busca al usuario"
+    },
+    {
+     "nombre": "PasswordHasher",
+     "para": "compara el hash"
+    },
+    {
+     "nombre": "TokenIssuer",
+     "para": "emite el JWT"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "No cambia ningún estado guardado: el token no se almacena. Aquí es consulta, aunque en la app `Login` sí es comando.",
+   "ebr": "`User.passwordMatches()`: la entidad responde si la contraseña es la suya sin entregar el hash.",
+   "abr": "Un solo fallo para usuario inexistente y contraseña mala, y el mismo trabajo de hash en ambos casos.",
+   "pruebas": [
+    "test/support/testing-api/login.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué no dicen «ese usuario no existe»?",
+     "r": "Se sabría qué nombres están registrados. La respuesta y el tiempo son iguales, gracias a un hash de relleno."
+    },
+    {
+     "p": "¿Por qué no está en una entidad?",
+     "r": "Coordina repositorio, hasher y emisor de token: es un servicio de aplicación. La comparación sí está en `User`."
+    },
+    {
+     "p": "¿Dónde está el JWT?",
+     "r": "Detrás de `TokenIssuer`; `JwtTokenIssuer` es el adaptador."
+    }
+   ],
+   "id": "api-LoginUseCase",
+   "linea": 42,
+   "diagrama": "api-LoginUseCase",
+   "fichas": [
+    {
+     "id": "pruebas-api-object-mother",
+     "numero": "33",
+     "titulo": "En el backend, ¿cómo arman los datos de prueba?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "secuencia-login",
+     "pregunta": "¿Y el inicio de sesión? Desde el botón hasta que queda guardada."
+    },
+    {
+     "id": "mocks-estado-interaccion",
+     "pregunta": "¿Qué cosas simulan y qué no? ¿Verifican por estado o por interacción?"
+    },
+    {
+     "id": "seguridad-acceso",
+     "pregunta": "¿Qué pasa si alguien intenta adivinar contraseñas?"
+    }
+   ]
+  },
+  {
+   "nombre": "AuthenticateTokenUseCase",
+   "repo": "api",
+   "tema": "Cuenta y sesión (API)",
+   "ruta": "src/application/auth/authenticate-token.use-case.ts",
+   "que_hace": "Convierte un token de sesión en el `UserId`, si el usuario sigue existiendo.",
+   "disparador": "Ningún controlador: lo llama `SessionAspect` en cada operación protegida.",
+   "puertos": [
+    {
+     "nombre": "TokenIssuer",
+     "para": "verifica el token"
+    },
+    {
+     "nombre": "UserRepository",
+     "para": "revisa que el usuario exista"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "Ninguna.",
+   "abr": "Un solo fallo, `invalid-token`, para token falso, vencido o de un usuario borrado.",
+   "pruebas": [
+    "test/support/testing-api/authenticate-token.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué es un caso de uso y no un guard de Nest?",
+     "r": "Para que la regla viva en la aplicación, sin framework, y para envolverlo con la misma bitácora."
+    },
+    {
+     "p": "¿No cuesta una consulta por petición?",
+     "r": "Sí, una. Es el precio de que un usuario borrado deje de entrar aunque su token no haya vencido."
+    }
+   ],
+   "id": "api-AuthenticateTokenUseCase",
+   "linea": 27,
+   "diagrama": "api-AuthenticateTokenUseCase",
+   "fichas": [
+    {
+     "id": "aop-autorizacion-api",
+     "numero": "6",
+     "titulo": "En el backend, ¿cómo restringen quién puede editar niveles?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "sesion-api-no-es-decorador-puro",
+     "pregunta": "El `SessionAspect` de la API no recibe la misma petición que el caso de uso. ¿Sigue siendo un Decorator?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetCurrentUserUseCase",
+   "repo": "api",
+   "tema": "Cuenta y sesión (API)",
+   "ruta": "src/application/auth/get-current-user.use-case.ts",
+   "que_hace": "Devuelve el usuario de la sesión.",
+   "disparador": "`GET /v1/auth/me` (`AuthController`).",
+   "puertos": [],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "Ninguna.",
+   "abr": "Ninguna propia: el trabajo lo hace `SessionAspect`.",
+   "pruebas": [
+    "test/support/testing-api/session-aspect.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "Este caso de uso no hace nada, ¿para qué existe?",
+     "r": "Para que esta ruta pase por el mismo aspecto de sesión que las demás, en vez de revisar el token en el controlador."
+    },
+    {
+     "p": "¿Usa algún puerto?",
+     "r": "Ninguno propio; la sesión ya la resolvió `AuthenticateToken`."
+    }
+   ],
+   "id": "api-GetCurrentUserUseCase",
+   "linea": 21,
+   "diagrama": "api-GetCurrentUserUseCase",
+   "fichas": [],
+   "banco": []
+  },
+  {
+   "nombre": "SyncProgressUseCase",
+   "repo": "api",
+   "tema": "Progreso",
+   "ruta": "src/application/progress/sync-progress.use-case.ts",
+   "que_hace": "Registra en el progreso del usuario el puntaje y los resultados que manda el teléfono.",
+   "disparador": "`POST /v1/progress` (`ProgressController`).",
+   "puertos": [
+    {
+     "nombre": "ProgressRepository",
+     "para": "cambia el agregado bajo candado"
+    },
+    {
+     "nombre": "LevelRepository (rol `LevelFinder`)",
+     "para": "busca los niveles jugados"
+    },
+    {
+     "nombre": "Clock",
+     "para": "la hora de la sincronización"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando que además devuelve la vista del progreso, para ahorrar un viaje al teléfono. CQS no es estricto.",
+   "ebr": "`PlayerProgress.recordScore()` y `recordLevel()` conservan lo mejor; `LevelResult.isPlayOf()` e `isWithinStarsOf()` validan cada resultado.",
+   "abr": "Revisar los niveles antes del candado, cargar o empezar el progreso y guardar todo junto, o nada.",
+   "pruebas": [
+    "test/support/testing-api/sync-progress.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Qué invariante protege el agregado?",
+     "r": "Un solo mejor resultado por nivel y el mejor puntaje, por usuario y juego; lo peor no lo reemplaza."
+    },
+    {
+     "p": "¿Y si sincronizan dos teléfonos a la vez?",
+     "r": "`update()` lee, cambia y guarda bajo candado: van una detrás de la otra y no se pierde nada."
+    },
+    {
+     "p": "¿Cuántos agregados modifica?",
+     "r": "Uno: el progreso. Los niveles son otros agregados y solo se leen."
+    }
+   ],
+   "id": "api-SyncProgressUseCase",
+   "linea": 55,
+   "diagrama": "api-SyncProgressUseCase",
+   "fichas": [
+    {
+     "id": "fn-sync-api",
+     "numero": "F4",
+     "titulo": "¿Qué hace el backend cuando la app sincroniza el progreso?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "backend-mismos-estandares",
+     "pregunta": "El backend era secundario. ¿Por qué tiene las mismas capas, genéricos y patrones?"
+    },
+    {
+     "id": "puertos-entrada-salida",
+     "pregunta": "¿Qué es un puerto de entrada y qué es uno de salida en su proyecto?"
+    },
+    {
+     "id": "un-agregado-por-transaccion",
+     "pregunta": "Al sincronizar se miran los niveles y se guarda el progreso. ¿Cuántos agregados modifican en esa transacción?"
+    },
+    {
+     "id": "seemann-cuatro-pasos",
+     "pregunta": "Recorran los cuatro pasos de Seemann con clases de su proyecto."
+    },
+    {
+     "id": "cqs-casos-de-uso",
+     "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?"
+    },
+    {
+     "id": "aspectos-no-en-repositorio",
+     "pregunta": "¿Por qué no pusieron la bitácora en el repositorio, que es por donde pasa todo?"
+    },
+    {
+     "id": "servicio-de-aplicacion",
+     "pregunta": "¿Qué es un servicio de aplicación en su proyecto? Muéstrenme que no tiene reglas de negocio."
+    },
+    {
+     "id": "testing-api-firmas",
+     "pregunta": "Ábranme una Testing API. ¿Qué devuelve el `when` y por qué no el resultado?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetProgressUseCase",
+   "repo": "api",
+   "tema": "Progreso",
+   "ruta": "src/application/progress/get-progress.use-case.ts",
+   "que_hace": "Devuelve el progreso guardado del usuario para un juego.",
+   "disparador": "`GET /v1/progress/:gameId` (`ProgressController`).",
+   "puertos": [
+    {
+     "nombre": "ProgressRepository",
+     "para": "busca por usuario y juego"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta pura.",
+   "ebr": "Ninguna: `ProgressKey.of()` arma la clave.",
+   "abr": "Responder `progress-not-found` si no hay nada.",
+   "pruebas": [
+    "test/support/testing-api/get-progress.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué devuelve `ProgressView`?",
+     "r": "Es el agregado visto solo como `deliverTo()`: el controlador puede leerlo pero no llamar a `recordScore()`."
+    },
+    {
+     "p": "¿Cómo evitan que pida el progreso de otro?",
+     "r": "El `userId` sale del token; `SessionAspect` lo pone en la petición y no se puede mandar desde el cliente."
+    }
+   ],
+   "id": "api-GetProgressUseCase",
+   "linea": 27,
+   "diagrama": "api-GetProgressUseCase",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "cqs-casos-de-uso",
+     "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetLevelsUseCase",
+   "repo": "api",
+   "tema": "Niveles",
+   "ruta": "src/application/levels/get-levels.use-case.ts",
+   "que_hace": "Devuelve todos los niveles guardados y, aparte, las filas rotas.",
+   "disparador": "`GET /v1/levels` (`LevelsController`). No pide sesión.",
+   "puertos": [
+    {
+     "nombre": "LevelRepository (rol `LevelLister`)",
+     "para": "lista los niveles"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "El mapper de filas reconstruye cada nivel con el validador de su juego.",
+   "abr": "Ninguna propia: pide y entrega. Una fila rota no oculta las demás.",
+   "pruebas": [
+    "test/support/testing-api/get-levels.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué solo recibe `LevelLister`?",
+     "r": "Segregación de interfaces: el repositorio tiene cuatro roles y este caso de uso depende de uno."
+    },
+    {
+     "p": "¿Quién registra las filas rotas?",
+     "r": "`LoggingAspect`, con una función que le pasa la raíz; el caso de uso no tiene código de bitácora."
+    }
+   ],
+   "id": "api-GetLevelsUseCase",
+   "linea": 22,
+   "diagrama": "api-GetLevelsUseCase",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "level-repository-cuatro-roles",
+     "pregunta": "¿Por qué el repositorio de niveles del backend está partido en cuatro interfaces?"
+    },
+    {
+     "id": "errores-en-la-frontera",
+     "pregunta": "¿Qué pasa si mandan un número enorme, piden un nivel que no existe o hay una fila rota en la base?"
+    }
+   ]
+  },
+  {
+   "nombre": "UpdateLevelsUseCase",
+   "repo": "api",
+   "tema": "Niveles",
+   "ruta": "src/application/levels/update-levels.use-case.ts",
+   "que_hace": "Publica un lote de niveles después de validarlos todos.",
+   "disparador": "`PUT /v1/levels` (`LevelsController`), solo para editores de niveles.",
+   "puertos": [
+    {
+     "nombre": "LevelRepository (rol `LevelUpdater`)",
+     "para": "actualiza cada nivel"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect",
+    "AuthorizationAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "comando",
+   "cqs_nota": "Comando puro: no devuelve valor.",
+   "ebr": "`LevelValidators` (servicio de dominio) valida cada nivel y `LevelDefinition.decideReplace()` aplica la regla de versiones.",
+   "abr": "Validar todo antes de guardar nada, rechazar niveles repetidos en el lote y guardar uno por transacción.",
+   "pruebas": [
+    "test/support/testing-api/update-levels.test-api.ts",
+    "test/support/testing-api/authorization-aspect.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué no una sola transacción para el lote?",
+     "r": "Cada nivel es su propio agregado: un agregado por transacción. Los guardados antes de un fallo quedan, y reintentar es seguro."
+    },
+    {
+     "p": "¿Dónde se revisa que sea editor?",
+     "r": "En `AuthorizationAspect`, por dentro de la sesión; el caso de uso no sabe de permisos."
+    },
+    {
+     "p": "¿Por qué `LevelValidators` no es un caso de uso?",
+     "r": "No usa puertos ni orquesta: es lógica de negocio que no cabe en un solo objeto, o sea un servicio de dominio."
+    }
+   ],
+   "id": "api-UpdateLevelsUseCase",
+   "linea": 78,
+   "diagrama": "api-UpdateLevelsUseCase",
+   "fichas": [
+    {
+     "id": "aop-autorizacion-api",
+     "numero": "6",
+     "titulo": "En el backend, ¿cómo restringen quién puede editar niveles?"
+    }
+   ],
+   "banco": [
+    {
+     "id": "editores-sin-roles",
+     "pregunta": "¿Por qué no hay roles de administrador para editar niveles?"
+    },
+    {
+     "id": "level-repository-cuatro-roles",
+     "pregunta": "¿Por qué el repositorio de niveles del backend está partido en cuatro interfaces?"
+    },
+    {
+     "id": "servicio-dominio-o-caso-de-uso",
+     "pregunta": "¿`LevelValidators` no es un caso de uso? ¿Qué lo hace servicio de dominio y a `UpdateLevelsUseCase` no?"
+    },
+    {
+     "id": "orden-en-el-backend",
+     "pregunta": "¿Qué pasa si ponen la autorización por fuera de la bitácora al editar niveles?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetGlobalLeaderboardUseCase",
+   "repo": "api",
+   "tema": "Rankings (API)",
+   "ruta": "src/application/leaderboard/get-global-leaderboard.use-case.ts",
+   "que_hace": "Arma los dos rankings globales de un juego: por puntaje y por los totales de los niveles completados.",
+   "disparador": "`GET /v1/leaderboard/:gameId` (`LeaderboardController`).",
+   "puertos": [
+    {
+     "nombre": "GlobalBoardReader",
+     "para": "lee las filas, sin ordenar"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta: no guarda nada.",
+   "ebr": "`Standing.of()` suma los resultados de cada jugador y `RankedBoard.of()` ordena.",
+   "abr": "Pedir los dos conjuntos en paralelo y dejar fuera a quien no tiene resultados.",
+   "pruebas": [
+    "test/support/testing-api/get-global-leaderboard.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Por qué no ordenar en la consulta SQL?",
+     "r": "El orden es una regla de negocio; en SQL quedaría en un adaptador y sin pruebas de dominio. El costo es traer las filas a memoria."
+    },
+    {
+     "p": "¿Por qué el lector no es el repositorio de progreso?",
+     "r": "Es un puerto de lectura que cruza muchos agregados; el repositorio trabaja con un agregado a la vez."
+    }
+   ],
+   "id": "api-GetGlobalLeaderboardUseCase",
+   "linea": 34,
+   "diagrama": "api-GetGlobalLeaderboardUseCase",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "orden-de-rankings",
+     "pregunta": "¿Cómo se ordena el ranking y dónde está esa regla?"
+    }
+   ]
+  },
+  {
+   "nombre": "GetLevelLeaderboardUseCase",
+   "repo": "api",
+   "tema": "Rankings (API)",
+   "ruta": "src/application/leaderboard/get-level-leaderboard.use-case.ts",
+   "que_hace": "Arma el ranking de un nivel.",
+   "disparador": "`GET /v1/leaderboard/:gameId/levels/:levelId` (`LeaderboardController`).",
+   "puertos": [
+    {
+     "nombre": "LevelBoardReader",
+     "para": "lee los resultados del nivel"
+    },
+    {
+     "nombre": "LevelRepository (rol `LevelHolder`)",
+     "para": "pregunta si el nivel existe"
+    }
+   ],
+   "aspectos": [
+    "LoggingAspect",
+    "SessionAspect"
+   ],
+   "aspectos_nota": "",
+   "cqs": "consulta",
+   "cqs_nota": "Consulta.",
+   "ebr": "`RankedBoard.of()` ordena por `LevelResult`: más estrellas, menos movimientos, menos tiempo.",
+   "abr": "Responder `unknown-level` antes de leer el ranking.",
+   "pruebas": [
+    "test/support/testing-api/get-level-leaderboard.test-api.ts"
+   ],
+   "preguntas": [
+    {
+     "p": "¿Qué pasa si piden un nivel que no existe?",
+     "r": "`unknown-level`, que el controlador convierte en 404."
+    },
+    {
+     "p": "¿Dónde está el criterio de desempate?",
+     "r": "En `LevelResult.isBetterThan()`, en el dominio, no en la consulta SQL."
+    }
+   ],
+   "id": "api-GetLevelLeaderboardUseCase",
+   "linea": 45,
+   "diagrama": "api-GetLevelLeaderboardUseCase",
+   "fichas": [],
+   "banco": [
+    {
+     "id": "errores-en-la-frontera",
+     "pregunta": "¿Qué pasa si mandan un número enorme, piden un nivel que no existe o hay una fila rota en la base?"
+    }
+   ]
+  }
+ ]
+}

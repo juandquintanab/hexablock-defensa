@@ -388,3 +388,50 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 24px var(--gutter) 48px;
 
 #panel-simulacro .panel__body > * + * { margin-top: 16px; }
 #panel-simulacro .panel__body > .tools + .tools { margin-top: 12px; }
+
+/* ------------------------------------------------------ casos de uso -- */
+#panel-casos .panel__body > * + * { margin-top: 16px; }
+#panel-casos .panel__body code { overflow-wrap: anywhere; }
+.casos__intro { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.casos__intro h2 { font-size: 1.3rem; }
+.casos__intro ul { margin-bottom: 0; padding-left: 1.2rem; display: grid; gap: 8px; }
+.casos__sum { font-weight: 600; }
+.casos__h { font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); padding-top: 10px; }
+.casos__flows { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.flow { min-width: 0; }
+.flow > summary, .caso > summary { display: grid; gap: 2px; cursor: pointer; list-style: none; position: relative; padding-right: 28px; }
+.flow > summary::-webkit-details-marker, .caso > summary::-webkit-details-marker { display: none; }
+.flow > summary::after, .caso > summary::after { content: "+"; position: absolute; right: 0; top: 0; font-family: var(--font-title); font-size: 1.5rem; line-height: 1; color: var(--hb-woodDark); }
+.flow[open] > summary::after, .caso[open] > summary::after { content: "−"; }
+.flow__title { font-family: var(--font-title); font-size: 1.2rem; }
+.flow__sum, .caso__what { color: var(--hb-inkMuted); }
+.flow__body { border-top: 2px solid var(--hb-trim); padding-top: 12px; min-width: 0; }
+.flow__step { background: var(--capa-wash); color: var(--capa-ink); border: 2px solid var(--capa); border-radius: var(--r-sm); padding: 8px 12px; min-width: 0; }
+.flow__step .crumbs a, .flow__step .crumbs .sep { color: var(--capa-ink); }
+.flow__who { font-weight: 600; }
+.flow__layer { font-weight: 400; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.flow__arrow { text-align: center; font-size: 1.3rem; line-height: 1.4; color: var(--hb-woodDark); }
+.flow__wrap { border: 2px dashed var(--capa-2); border-radius: var(--r-md); padding: 8px; min-width: 0; }
+.flow__label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-inkMuted); }
+.flow__inside { margin: 4px 0 0; padding-left: 1.4rem; display: grid; gap: 8px; }
+.flow__say { margin-top: 12px; background: var(--hb-cloud); border-left: 4px solid var(--hb-sunDeep); border-radius: var(--r-sm); padding: 8px 12px; }
+.flow__say b { display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.casos__more { font-size: 0.92rem; margin-top: 8px; }
+.casos__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.casos__group[hidden], .caso[hidden] { display: none; }
+.casos__group h3 { font-size: 1.2rem; color: var(--hb-woodDark); padding-top: 8px; }
+.casos__list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.caso { min-width: 0; }
+.caso__meta { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-inkMuted); }
+.caso__name { font-family: var(--font-code); font-size: 1.05rem; overflow-wrap: anywhere; }
+.caso__body { border-top: 2px solid var(--hb-trim); padding-top: 8px; min-width: 0; overflow-wrap: anywhere; }
+.caso__body > * + * { margin-top: 0.5rem; }
+.caso__body h4 { font-size: 1rem; color: var(--hb-woodDark); margin-top: 1rem; }
+.caso__body h4 + p, .caso__body h4 + ul, .caso__body h4 + div { margin-top: 0.25rem; }
+.casos__ports, .casos__links { margin-bottom: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
+.casos__chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.casos__then { color: var(--hb-inkMuted); }
+.casos__qa { background: var(--hb-cloud); border-radius: var(--r-sm); padding: 2px 14px 12px; }
+.casos__qa p { margin-top: 0.4rem; }
+.casos__qa .ficha__q { margin-top: 0.9rem; }
+.casos__bank > summary { cursor: pointer; }
