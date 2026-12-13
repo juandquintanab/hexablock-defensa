@@ -1,0 +1,2244 @@
+{
+ "intro": {
+  "como": [
+   "Las bandas van de afuera (capa 4) hacia adentro (capa 1). Las dependencias solo apuntan hacia abajo.",
+   "La carpeta dice la capa: eso es lo que muestra que la separación no es solo un dibujo."
+  ],
+  "tres_nombres": "Cada capa tiene tres nombres: el de Martin, el de la cebolla del profesor y la franja de la hexagonal de 6 franjas. Los adaptadores y la infraestructura son dos capas en la app y un solo anillo azul en la cebolla.",
+  "franja_nota": "La franja es la lectura del curso, no un nombre de carpeta. Un controlador o un presenter cae en presentación aunque viva en adapters/."
+ },
+ "capas": {
+  "1": {
+   "martin": "Entities",
+   "cebolla": "Dominio",
+   "regla": "La capa 1 no importa nada de afuera. pnpm arch lo comprueba en la CI con dependency-cruiser."
+  },
+  "2": {
+   "martin": "Use cases",
+   "cebolla": "Aplicación",
+   "regla": "La capa 2 solo importa el dominio y otro código de aplicación. Lo de afuera lo pide por puertos."
+  },
+  "3": {
+   "martin": "Interface adapters",
+   "cebolla": "Infraestructura",
+   "regla": "La capa 3 importa las capas 2 y 1, nunca la 4."
+  },
+  "4": {
+   "martin": "Frameworks and drivers",
+   "cebolla": "Infraestructura",
+   "regla": "La capa 4 puede importar todo, y nadie de adentro la importa."
+  }
+ },
+ "franjas": [
+  {
+   "id": "presentacion",
+   "nombre": "Presentación"
+  },
+  {
+   "id": "puertos-entrada",
+   "nombre": "Puertos de entrada"
+  },
+  {
+   "id": "aplicacion",
+   "nombre": "Aplicación"
+  },
+  {
+   "id": "dominio",
+   "nombre": "Dominio"
+  },
+  {
+   "id": "puertos-salida",
+   "nombre": "Puertos de salida"
+  },
+  {
+   "id": "adaptadores",
+   "nombre": "Adaptadores"
+  }
+ ],
+ "carpetas": [
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El motor genérico: lo que es igual en los cuatro juegos.",
+   "contiene": "El tablero, la geometría, las piezas, el turno, las fases, las reglas y el puntaje como contratos, el historial y la fábrica de variantes.",
+   "no": "No importa ningún juego de src/domain/variants/, ni React, ni Expo. Tampoco pregunta nunca qué juego es.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "que": "GameEngine, la única entrada de un turno",
+     "ficha": "gen-game-engine"
+    },
+    {
+     "ruta": "src/domain/engine/turn/rules.ts",
+     "que": "IGameRules y BaseGameRules, el Template Method",
+     "ficha": "gen-game-rules"
+    },
+    {
+     "ruta": "src/domain/engine/board/board.ts",
+     "que": "Board<TCell, TCoord, TAxis>",
+     "ficha": "gen-board"
+    },
+    {
+     "ruta": "src/domain/engine/factory/variant-factory.ts",
+     "que": "IVariantFactory, la Abstract Factory",
+     "ficha": "gen-variant-factory"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine",
+   "total": 60,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/turn",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El turno: motor, reglas, fases, comando y puntaje.",
+   "contiene": "GameEngine, MoveCommand, las fases del juego, los contratos de reglas y puntaje y el cronómetro del nivel.",
+   "no": "Ninguna animación ni temporizador de pantalla: el tiempo llega por la interfaz Clock.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "que": "GameEngine y tryPlay()",
+     "ficha": "gen-game-engine"
+    },
+    {
+     "ruta": "src/domain/engine/turn/rules.ts",
+     "que": "IGameRules y BaseGameRules.playTurn()",
+     "ficha": "gen-game-rules"
+    },
+    {
+     "ruta": "src/domain/engine/turn/game-phase.ts",
+     "que": "State: las cinco fases de una partida",
+     "ficha": "pat-state"
+    },
+    {
+     "ruta": "src/domain/engine/turn/scoring-policy.ts",
+     "que": "IScoringPolicy, la Strategy del puntaje",
+     "ficha": "pat-strategy-decorator"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-turn",
+   "total": 14,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/board",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El tablero genérico y cómo se arma.",
+   "contiene": "Board, su Builder, las piezas y el contrato del estado que se puede copiar.",
+   "no": "No sabe si la celda es un hexágono: las coordenadas se las pide a la topología.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/board/board.ts",
+     "que": "el tablero genérico",
+     "ficha": "gen-board"
+    },
+    {
+     "ruta": "src/domain/engine/board/board-builder.ts",
+     "que": "Builder del tablero",
+     "ficha": "pat-builder"
+    },
+    {
+     "ruta": "src/domain/engine/board/board-state.ts",
+     "que": "BoardState, lo que las reglas leen y el Memento guarda",
+     "ficha": "pat-command-memento"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-board",
+   "total": 6,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/geometry",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "La forma del tablero: hexágono, cuadrado y triángulo.",
+   "contiene": "La interfaz GridTopology, sus tres topologías, una fábrica de geometría por figura y el Composite de formas de pieza.",
+   "no": "Ninguna regla de un juego ni nada de dibujo en pantalla.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/geometry/grid-topology.ts",
+     "que": "GridTopology, el contrato de la forma",
+     "ficha": "gen-board"
+    },
+    {
+     "ruta": "src/domain/engine/geometry/geometry-factory.ts",
+     "que": "la familia de cada figura",
+     "ficha": "pat-abstract-factory"
+    },
+    {
+     "ruta": "src/domain/engine/geometry/hex-topology.ts",
+     "que": "los vecinos y ejes del hexágono"
+    },
+    {
+     "ruta": "src/domain/engine/geometry/shape-node.ts",
+     "que": "Composite: ShapeNode y ShapeGroup",
+     "ficha": "pat-composite"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-geometry",
+   "total": 18,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/history",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Deshacer y rehacer.",
+   "contiene": "El historial de comandos y el límite de deshacer. Cada juego recibe solo lo que usa.",
+   "no": "No guarda nada en el teléfono: la partida guardada es un puerto de la capa de aplicación.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/history/move-history.ts",
+     "que": "MoveHistory, deshacer",
+     "ficha": "pat-command-memento"
+    },
+    {
+     "ruta": "src/domain/engine/history/redoable-history.ts",
+     "que": "RedoableHistory, además rehace"
+    },
+    {
+     "ruta": "src/domain/engine/history/undo-capabilities.ts",
+     "que": "las capacidades separadas (ISP)"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-history",
+   "total": 4,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/factory",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "La fábrica que arma toda la familia de un juego.",
+   "contiene": "IVariantFactory, GameFactory y LevelVariant, que convierte un nivel en una fábrica.",
+   "no": "No nombra ninguna fábrica concreta: cada una vive en la carpeta de su juego.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/factory/variant-factory.ts",
+     "que": "IVariantFactory",
+     "ficha": "gen-variant-factory"
+    },
+    {
+     "ruta": "src/domain/engine/factory/game-factory.ts",
+     "que": "GameFactory, arma el GameEngine"
+    },
+    {
+     "ruta": "src/domain/engine/factory/level-variant.ts",
+     "que": "LevelVariant, un nivel como variante"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-factory",
+   "total": 4,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/events",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Lo que pasó en un turno, como hechos.",
+   "contiene": "La clase base GameEvent y el resultado de una partida. El motor anota los eventos y no avisa a nadie.",
+   "no": "Ningún oyente: ni sonido ni logros. Publicar es un puerto de la aplicación.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/events/game-events.ts",
+     "que": "GameEvent y los eventos base"
+    },
+    {
+     "ruta": "src/domain/engine/events/outcome.ts",
+     "que": "Outcome, cómo terminó"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-events",
+   "total": 2,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/engine/random",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El azar con semilla, que se puede repetir.",
+   "contiene": "La semilla, el generador Mulberry32Random y las fuentes de piezas. La misma semilla da la misma partida.",
+   "no": "Nunca Math.random: el azar se inyecta por la interfaz RandomSource.",
+   "archivos": [
+    {
+     "ruta": "src/domain/engine/random/seed.ts",
+     "que": "Seed"
+    },
+    {
+     "ruta": "src/domain/engine/random/mulberry32-random.ts",
+     "que": "el generador"
+    },
+    {
+     "ruta": "src/domain/engine/random/piece-source.ts",
+     "que": "IPieceSource y sus implementaciones"
+    }
+   ],
+   "id": "carpeta-app-src-domain-engine-random",
+   "total": 8,
+   "padre": "carpeta-app-src-domain-engine"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/variants",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Los cuatro juegos, uno por carpeta.",
+   "contiene": "Cada juego trae sus reglas, su estado, sus jugadas, su puntaje y su fábrica.",
+   "no": "Un juego no importa otro juego, y el motor no importa ninguno.",
+   "archivos": [
+    {
+     "ruta": "src/domain/variants/hexa-lines/lines-factory.ts",
+     "que": "la fábrica de Hexa Lines",
+     "ficha": "pat-strategy-decorator"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-fit/fit-factory.ts",
+     "que": "la fábrica de Hexa Fit"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
+     "que": "la fábrica de Hexa Sort",
+     "ficha": "pat-abstract-factory"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-merge/merge-factory.ts",
+     "que": "la fábrica de Hexa Merge"
+    }
+   ],
+   "id": "carpeta-app-src-domain-variants",
+   "total": 61,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/variants/hexa-lines",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Hexa Lines: colocar piezas y limpiar líneas.",
+   "contiene": "LinesRules, su estado, la jugada, el puntaje, el Decorator de combo y la fábrica.",
+   "no": "No importa nada de los otros juegos ni de las capas de afuera.",
+   "archivos": [
+    {
+     "ruta": "src/domain/variants/hexa-lines/lines-rules.ts",
+     "que": "las reglas"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-lines/combo-multiplier-decorator.ts",
+     "que": "Decorator del combo",
+     "ficha": "pat-strategy-decorator"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-lines/lines-factory.ts",
+     "que": "la fábrica",
+     "ficha": "pat-strategy-decorator"
+    }
+   ],
+   "id": "carpeta-app-src-domain-variants-hexa-lines",
+   "total": 13,
+   "padre": "carpeta-app-src-domain-variants"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/variants/hexa-fit",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Hexa Fit: encajar todas las piezas del nivel.",
+   "contiene": "FitRules, el nivel con su Builder, las estrellas, la jugada de colocar o quitar y la fábrica.",
+   "no": "No lee el archivo JSON del nivel: eso lo hace la capa de adaptadores.",
+   "archivos": [
+    {
+     "ruta": "src/domain/variants/hexa-fit/fit-rules.ts",
+     "que": "las reglas"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-fit/fit-level-builder.ts",
+     "que": "Builder del nivel"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-fit/fit-stars.ts",
+     "que": "las estrellas"
+    }
+   ],
+   "id": "carpeta-app-src-domain-variants-hexa-fit",
+   "total": 13,
+   "padre": "carpeta-app-src-domain-variants"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/variants/hexa-sort",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Hexa Sort: apilar, transferir y limpiar en cascada.",
+   "contiene": "SortRules con la cascada, el nivel con su Builder, las estrellas y la fábrica.",
+   "no": "La cascada no depende de la pantalla: la animación solo reproduce los pasos ya resueltos.",
+   "archivos": [
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "que": "la cascada",
+     "ficha": "reglas-empresa-aplicacion"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
+     "que": "la Abstract Factory de Sort",
+     "ficha": "pat-abstract-factory"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
+     "que": "Builder del nivel",
+     "ficha": "pat-builder"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-stars.ts",
+     "que": "las estrellas"
+    }
+   ],
+   "id": "carpeta-app-src-domain-variants-hexa-sort",
+   "total": 19,
+   "padre": "carpeta-app-src-domain-variants"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/variants/hexa-merge",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Hexa Merge: deslizar y fusionar.",
+   "contiene": "MergeRules, la celda MergeTile, el contrato IMergeable y la fábrica.",
+   "no": "La celda no es un número suelto: es MergeTile, que sabe cuándo se fusiona.",
+   "archivos": [
+    {
+     "ruta": "src/domain/variants/hexa-merge/merge-rules.ts",
+     "que": "las reglas",
+     "ficha": "gen-mergeable"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-merge/merge-tile.ts",
+     "que": "MergeTile",
+     "ficha": "gen-mergeable"
+    },
+    {
+     "ruta": "src/domain/variants/hexa-merge/mergeable.ts",
+     "que": "IMergeable<T>",
+     "ficha": "gen-mergeable"
+    }
+   ],
+   "id": "carpeta-app-src-domain-variants-hexa-merge",
+   "total": 15,
+   "padre": "carpeta-app-src-domain-variants"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/progress",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El progreso del jugador y el catálogo de niveles.",
+   "contiene": "GameProgress, los modelos de progreso (récord o niveles con estrellas), LevelDefinition y ChooseLevelCopies.",
+   "no": "No sabe dónde se guarda. Solo importa src/domain/shared/.",
+   "archivos": [
+    {
+     "ruta": "src/domain/progress/game-progress.ts",
+     "que": "GameProgress y mergeWith()"
+    },
+    {
+     "ruta": "src/domain/progress/progress-model.ts",
+     "que": "IProgressModel y sus dos modelos"
+    },
+    {
+     "ruta": "src/domain/progress/level-definition.ts",
+     "que": "un nivel como datos"
+    },
+    {
+     "ruta": "src/domain/progress/choose-level-copies.ts",
+     "que": "servicio: qué copia de un nivel gana"
+    }
+   ],
+   "id": "carpeta-app-src-domain-progress",
+   "total": 13,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/achievements",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Los logros: metas y contadores.",
+   "contiene": "AchievementGoal y sus clases, AchievementCounters y la capacidad CountsForAchievements.",
+   "no": "No pregunta de qué juego viene un evento: cada evento anota su propia cuenta.",
+   "archivos": [
+    {
+     "ruta": "src/domain/achievements/achievement-goal.ts",
+     "que": "las metas"
+    },
+    {
+     "ruta": "src/domain/achievements/achievement-counters.ts",
+     "que": "los contadores"
+    },
+    {
+     "ruta": "src/domain/achievements/counts-for-achievements.ts",
+     "que": "la capacidad de un evento"
+    }
+   ],
+   "id": "carpeta-app-src-domain-achievements",
+   "total": 5,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/domain/shared",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Las hojas que todas las carpetas del dominio nombran.",
+   "contiene": "Value objects como GameId, Score, Moves, ElapsedTime y TopologyId.",
+   "no": "No importa ninguna otra carpeta del dominio.",
+   "archivos": [
+    {
+     "ruta": "src/domain/shared/game-id.ts",
+     "que": "GameId",
+     "ficha": "ddd-app-sin-ddd"
+    },
+    {
+     "ruta": "src/domain/shared/score.ts",
+     "que": "Score",
+     "ficha": "ddd-app-sin-ddd"
+    },
+    {
+     "ruta": "src/domain/shared/elapsed-time.ts",
+     "que": "ElapsedTime"
+    }
+   ],
+   "id": "carpeta-app-src-domain-shared",
+   "total": 7,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application",
+   "capa": 2,
+   "franja": "puertos-entrada",
+   "resumen": "El puerto de entrada y el tipo de resultado.",
+   "contiene": "UseCase<TRequest, TResponse>, que todos los casos de uso y aspectos implementan, y Result. Las demás carpetas de la capa cuelgan de aquí.",
+   "no": "Solo importa src/domain/ y otro código de aplicación. Nunca un juego concreto, React ni HTTP.",
+   "archivos": [
+    {
+     "ruta": "src/application/use-case.ts",
+     "que": "UseCase<TRequest, TResponse>",
+     "ficha": "aop-use-case"
+    },
+    {
+     "ruta": "src/application/result.ts",
+     "que": "Result, el Either del proyecto",
+     "ficha": "gen-result"
+    }
+   ],
+   "id": "carpeta-app-src-application",
+   "total": 73,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/ports",
+   "capa": 2,
+   "franja": "puertos-salida",
+   "resumen": "Lo que la aplicación necesita de afuera, como interfaces.",
+   "contiene": "ProgressRepository, LevelRepository, GameRepository, los gateways del backend, SessionStore y GameEventPublisher.",
+   "no": "Ninguna implementación ni tecnología en los nombres: no dice HTTP, ni SQLite, ni Expo.",
+   "archivos": [
+    {
+     "ruta": "src/application/ports/progress-repository.ts",
+     "que": "el puerto del progreso",
+     "ficha": "capas-puerto-progreso"
+    },
+    {
+     "ruta": "src/application/ports/game-repository.ts",
+     "que": "la partida en curso"
+    },
+    {
+     "ruta": "src/application/ports/progress-gateway.ts",
+     "que": "la sincronización con el backend"
+    },
+    {
+     "ruta": "src/application/ports/game-event-publisher.ts",
+     "que": "publicar eventos (Observer)",
+     "ficha": "pat-observer"
+    }
+   ],
+   "id": "carpeta-app-src-application-ports",
+   "total": 21,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/aspects",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "La AOP: decoradores de casos de uso.",
+   "contiene": "UseCaseAspect, LoggingAspect, SessionAspect y el puerto Logger.",
+   "no": "Ninguna librería de AOP ni de bitácora, y nunca Date.now: el reloj se inyecta.",
+   "archivos": [
+    {
+     "ruta": "src/application/aspects/use-case-aspect.ts",
+     "que": "el decorador base",
+     "ficha": "aop-use-case-aspect"
+    },
+    {
+     "ruta": "src/application/aspects/logging-aspect.ts",
+     "que": "la bitácora",
+     "ficha": "aop-logging-aspect"
+    },
+    {
+     "ruta": "src/application/aspects/session-aspect.ts",
+     "que": "la sesión",
+     "ficha": "aop-session-aspect"
+    },
+    {
+     "ruta": "src/application/aspects/logger.ts",
+     "que": "el puerto Logger"
+    }
+   ],
+   "id": "carpeta-app-src-application-aspects",
+   "total": 4,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/game",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Los casos de uso de una partida, iguales para los cuatro juegos.",
+   "contiene": "StartGame, ApplyMove, PreviewMove, UndoMove, RedoMove, pausa, fin de partida y partida guardada.",
+   "no": "No hay un caso de uso por juego, y ninguno nombra una variante.",
+   "archivos": [
+    {
+     "ruta": "src/application/game/start-game.ts",
+     "que": "StartGame"
+    },
+    {
+     "ruta": "src/application/game/apply-move.ts",
+     "que": "ApplyMove",
+     "ficha": "aop-use-case"
+    },
+    {
+     "ruta": "src/application/game/undo-move.ts",
+     "que": "UndoMove"
+    },
+    {
+     "ruta": "src/application/game/finish-game.ts",
+     "que": "FinishGame"
+    }
+   ],
+   "id": "carpeta-app-src-application-game",
+   "total": 22,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/progress",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Guardar, leer y sincronizar el progreso.",
+   "contiene": "SaveProgress, LoadProgress, SyncProgress, PendingSync y AnonymousAdoption.",
+   "no": "No sabe si el progreso va a un archivo o al servidor: usa los puertos.",
+   "archivos": [
+    {
+     "ruta": "src/application/progress/save-progress.ts",
+     "que": "SaveProgress"
+    },
+    {
+     "ruta": "src/application/progress/sync-progress.ts",
+     "que": "SyncProgress",
+     "ficha": "reglas-empresa-aplicacion"
+    },
+    {
+     "ruta": "src/application/progress/load-progress.ts",
+     "que": "LoadProgress"
+    }
+   ],
+   "id": "carpeta-app-src-application-progress",
+   "total": 6,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/levels",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "El selector de niveles.",
+   "contiene": "ListLevels, que marca cada nivel como completado, abierto o bloqueado, y el conteo de estrellas.",
+   "no": "No dibuja candados: devuelve datos planos.",
+   "archivos": [
+    {
+     "ruta": "src/application/levels/list-levels.ts",
+     "que": "ListLevels"
+    },
+    {
+     "ruta": "src/application/levels/level-summary.ts",
+     "que": "LevelSummary, la respuesta"
+    },
+    {
+     "ruta": "src/application/levels/count-stars.ts",
+     "que": "CountStars"
+    }
+   ],
+   "id": "carpeta-app-src-application-levels",
+   "total": 3,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/account",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "La cuenta del jugador.",
+   "contiene": "Register, Login, LoadAccount y SignOut.",
+   "no": "No hace peticiones HTTP ni guarda el token a mano: usa AccountGateway y SessionStore.",
+   "archivos": [
+    {
+     "ruta": "src/application/account/register.ts",
+     "que": "Register"
+    },
+    {
+     "ruta": "src/application/account/login.ts",
+     "que": "Login"
+    },
+    {
+     "ruta": "src/application/account/sign-out.ts",
+     "que": "SignOut"
+    }
+   ],
+   "id": "carpeta-app-src-application-account",
+   "total": 6,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/leaderboard",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "El ranking global y por nivel.",
+   "contiene": "GetGlobalLeaderboard y GetLevelLeaderboard, que son consultas.",
+   "no": "No ordena en la pantalla ni conoce la URL del backend.",
+   "archivos": [
+    {
+     "ruta": "src/application/leaderboard/get-global-leaderboard.ts",
+     "que": "ranking global"
+    },
+    {
+     "ruta": "src/application/leaderboard/get-level-leaderboard.ts",
+     "que": "ranking por nivel"
+    }
+   ],
+   "id": "carpeta-app-src-application-leaderboard",
+   "total": 3,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/achievements",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Listar y contar logros.",
+   "contiene": "ListAchievements, CountMoveEvent y la lista de logros como datos.",
+   "no": "No escucha al motor: el oyente vive en la capa de adaptadores.",
+   "archivos": [
+    {
+     "ruta": "src/application/achievements/list-achievements.ts",
+     "que": "ListAchievements"
+    },
+    {
+     "ruta": "src/application/achievements/count-move-event.ts",
+     "que": "CountMoveEvent"
+    },
+    {
+     "ruta": "src/application/achievements/achievement.ts",
+     "que": "Achievement"
+    }
+   ],
+   "id": "carpeta-app-src-application-achievements",
+   "total": 3,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/application/settings",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Idioma y sonido.",
+   "contiene": "LoadSettings y UpdateSettings, con los puertos SettingsStore y SoundSwitch.",
+   "no": "No toca el reproductor de audio directamente.",
+   "archivos": [
+    {
+     "ruta": "src/application/settings/load-settings.ts",
+     "que": "LoadSettings"
+    },
+    {
+     "ruta": "src/application/settings/update-settings.ts",
+     "que": "UpdateSettings"
+    }
+   ],
+   "id": "carpeta-app-src-application-settings",
+   "total": 2,
+   "padre": "carpeta-app-src-application"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Traducen entre los casos de uso y el mundo: presenters, mappers y repositorios.",
+   "contiene": "Dos grupos que no se importan entre sí: presentación (presenters, view models, mappers de estado y de jugada) y datos (repositorios locales, codecs, sesión). Y GameEventBus.",
+   "no": "No importa ningún paquete ni módulo de Node, ni nada de src/infrastructure/. Si necesita un aparato, declara una interfaz como KeyValueStore y la capa 4 la implementa.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/game-presenter.ts",
+     "que": "GamePresenter (MVP)"
+    },
+    {
+     "ruta": "src/adapters/local-progress-repository.ts",
+     "que": "el puerto del progreso sobre el teléfono"
+    },
+    {
+     "ruta": "src/adapters/key-value-store.ts",
+     "que": "la interfaz del almacén",
+     "ficha": "capas-almacen-clave-valor"
+    },
+    {
+     "ruta": "src/adapters/game-event-bus.ts",
+     "que": "implementa GameEventPublisher",
+     "ficha": "pat-observer"
+    }
+   ],
+   "id": "carpeta-app-src-adapters",
+   "total": 108,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/api",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Los gateways y repositorios que hablan con el backend.",
+   "contiene": "Los adaptadores HTTP de cuenta, progreso, ranking y niveles, su mapper de DTO y los tipos generados del contrato.",
+   "no": "No llama fetch: usa una interfaz de transporte que implementa ApiClient en la capa 4.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/api/api-progress-gateway.ts",
+     "que": "implementa ProgressGateway"
+    },
+    {
+     "ruta": "src/adapters/api/api-leaderboard-gateway.ts",
+     "que": "implementa LeaderboardGateway"
+    },
+    {
+     "ruta": "src/adapters/api/api-dto-mapper.ts",
+     "que": "DTO a dominio"
+    },
+    {
+     "ruta": "src/adapters/api/progress-api.ts",
+     "que": "la interfaz de transporte del progreso"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-api",
+   "total": 13,
+   "padre": "carpeta-app-src-adapters"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/board",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "La distribución del tablero en pantalla, como puros números.",
+   "contiene": "Dónde cae cada celda hexagonal, cuadrada o triangular y qué casilla está bajo el dedo.",
+   "no": "Ni un componente de React ni un juego concreto.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/board/board-layout.ts",
+     "que": "la interfaz de la distribución"
+    },
+    {
+     "ruta": "src/adapters/board/hex-layout.ts",
+     "que": "celdas hexagonales"
+    },
+    {
+     "ruta": "src/adapters/board/board-fit.ts",
+     "que": "ajustar el tablero al espacio"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-board",
+   "total": 5,
+   "padre": "carpeta-app-src-adapters"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/levels",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Los niveles como archivos JSON.",
+   "contiene": "Una carpeta para Fit y otra para Sort. Un nivel nuevo es un archivo nuevo, no una clase.",
+   "no": "Ninguna lógica: las reglas del nivel las valida el Builder del dominio.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/levels/fit/fit-01.json",
+     "que": "primer nivel de Fit"
+    },
+    {
+     "ruta": "src/adapters/levels/sort/sort-01.json",
+     "que": "primer nivel de Sort"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-levels",
+   "total": 37,
+   "padre": "carpeta-app-src-adapters"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/levels/fit",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "15 niveles de hexágono y 3 de muestra por cada otra figura.",
+   "contiene": "Los JSON de Hexa Fit.",
+   "no": "Datos solamente.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/levels/fit/fit-01.json",
+     "que": "hexágono"
+    },
+    {
+     "ruta": "src/adapters/levels/fit/fit-square-01.json",
+     "que": "cuadrado"
+    },
+    {
+     "ruta": "src/adapters/levels/fit/fit-triangle-01.json",
+     "que": "triángulo"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-levels-fit",
+   "total": 21,
+   "padre": "carpeta-app-src-adapters-levels"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/levels/sort",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "10 niveles de hexágono y 3 de muestra por cada otra figura.",
+   "contiene": "Los JSON de Hexa Sort.",
+   "no": "Datos solamente.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/levels/sort/sort-01.json",
+     "que": "hexágono"
+    },
+    {
+     "ruta": "src/adapters/levels/sort/sort-square-01.json",
+     "que": "cuadrado"
+    },
+    {
+     "ruta": "src/adapters/levels/sort/sort-triangle-01.json",
+     "que": "triángulo"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-levels-sort",
+   "total": 16,
+   "padre": "carpeta-app-src-adapters-levels"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/adapters/texts",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Todos los textos, en español e inglés.",
+   "contiene": "El catálogo tipado y un archivo por idioma. Un presenter puede leerlo porque está en la capa 3.",
+   "no": "Ninguna pantalla escribe un texto suelto: una prueba de compuerta lo comprueba.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/texts/text-catalog.ts",
+     "que": "el tipo del catálogo"
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "que": "español"
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "que": "inglés"
+    }
+   ],
+   "id": "carpeta-app-src-adapters-texts",
+   "total": 3,
+   "padre": "carpeta-app-src-adapters"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/infrastructure",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "La raíz de composición, el registro de juegos y los drivers.",
+   "contiene": "CompositionRoot, registeredGames(), los drivers del teléfono (almacén, secretos, reloj, azar) y decorate.ts.",
+   "no": "Puede importar todo. Lo que no puede pasar es lo contrario: nada de adentro importa esta capa.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/composition-root.ts",
+     "que": "el único que hace new de lo concreto",
+     "ficha": "aop-orden-aspectos"
+    },
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "que": "la lista de juegos, la única que se edita",
+     "ficha": "capas-registro-juegos"
+    },
+    {
+     "ruta": "src/infrastructure/device-key-value-store.ts",
+     "que": "el driver del almacenamiento",
+     "ficha": "capas-almacen-clave-valor"
+    },
+    {
+     "ruta": "src/infrastructure/root-provider.tsx",
+     "que": "el único que importa la raíz"
+    }
+   ],
+   "id": "carpeta-app-src-infrastructure",
+   "total": 95,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "src/infrastructure/api",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "El cliente HTTP.",
+   "contiene": "ApiClient, la URL del backend y los tipos generados de las rutas.",
+   "no": "Ninguna regla: solo envía y recibe. El archivo generado no se edita a mano.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/api/client.ts",
+     "que": "ApiClient"
+    },
+    {
+     "ruta": "src/infrastructure/api/api-url.ts",
+     "que": "la URL del backend"
+    },
+    {
+     "ruta": "src/infrastructure/api/schema.d.ts",
+     "que": "tipos generados"
+    }
+   ],
+   "id": "carpeta-app-src-infrastructure-api",
+   "total": 3,
+   "padre": "carpeta-app-src-infrastructure"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/infrastructure/board",
+   "capa": 4,
+   "franja": "presentacion",
+   "resumen": "El tablero dibujado en React Native.",
+   "contiene": "BoardView, un renderizador de celda por juego, las animaciones y la vista previa.",
+   "no": "No decide si una jugada vale ni cambia el estado del juego: solo dibuja la respuesta.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/board/board-view.tsx",
+     "que": "BoardView"
+    },
+    {
+     "ruta": "src/infrastructure/board/board-motion.tsx",
+     "que": "las animaciones"
+    },
+    {
+     "ruta": "src/infrastructure/board/cell-renderer.ts",
+     "que": "el contrato de dibujo de una celda"
+    },
+    {
+     "ruta": "src/infrastructure/board/sort-cell-renderer.tsx",
+     "que": "la celda de Sort"
+    }
+   ],
+   "id": "carpeta-app-src-infrastructure-board",
+   "total": 15,
+   "padre": "carpeta-app-src-infrastructure"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/infrastructure/sound",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "El sonido.",
+   "contiene": "AudioManager, que escucha los eventos del juego, y el reproductor del aparato.",
+   "no": "El dominio no lo conoce: le llega todo por GameEventBus.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/sound/audio-manager.ts",
+     "que": "AudioManager"
+    },
+    {
+     "ruta": "src/infrastructure/sound/device-sound-player.ts",
+     "que": "el reproductor"
+    },
+    {
+     "ruta": "src/infrastructure/sound/sound-player.ts",
+     "que": "la interfaz del reproductor"
+    }
+   ],
+   "id": "carpeta-app-src-infrastructure-sound",
+   "total": 4,
+   "padre": "carpeta-app-src-infrastructure"
+  },
+  {
+   "repo": "app",
+   "ruta": "src/infrastructure/ui",
+   "capa": 4,
+   "franja": "presentacion",
+   "resumen": "Los componentes de pantalla: letreros, mapa, Hexi, controles.",
+   "contiene": "El escenario del juego, el mapa de mundos, los controles de cada juego, el tema y los hooks de las pantallas.",
+   "no": "No importa la raíz de composición ni un juego del dominio: lee ScreenServices.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/ui/game-stage.tsx",
+     "que": "la pantalla de juego"
+    },
+    {
+     "ruta": "src/infrastructure/ui/screen-services.ts",
+     "que": "lo que una pantalla puede pedir"
+    },
+    {
+     "ruta": "src/infrastructure/ui/theme.ts",
+     "que": "colores y formas"
+    },
+    {
+     "ruta": "src/infrastructure/ui/world-map.tsx",
+     "que": "el mapa de mundos"
+    }
+   ],
+   "id": "carpeta-app-src-infrastructure-ui",
+   "total": 55,
+   "padre": "carpeta-app-src-infrastructure"
+  },
+  {
+   "repo": "app",
+   "ruta": "app",
+   "capa": 4,
+   "franja": "presentacion",
+   "resumen": "Las rutas de Expo Router: una pantalla por archivo.",
+   "contiene": "Inicio, mapa, cuenta, logros y las rutas dinámicas game/[gameId], levels/[gameId] y leaderboard/[gameId].",
+   "no": "No importa src/application/: llega a un caso de uso a través de un presenter.",
+   "archivos": [
+    {
+     "ruta": "app/_layout.tsx",
+     "que": "monta la raíz"
+    },
+    {
+     "ruta": "app/index.tsx",
+     "que": "la pantalla de inicio"
+    },
+    {
+     "ruta": "app/game/[gameId].tsx",
+     "que": "la ruta del juego"
+    },
+    {
+     "ruta": "app/map.tsx",
+     "que": "el mapa de mundos"
+    }
+   ],
+   "id": "carpeta-app-app",
+   "total": 8,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "test",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Las pruebas, separadas del código.",
+   "contiene": "Pruebas de aplicación, de dominio, de infraestructura, de documentos, compuertas y el apoyo de pruebas.",
+   "no": "El código de src/ nunca importa nada de test/. No hay pruebas de interfaz.",
+   "archivos": [
+    {
+     "ruta": "test/application/undo-move.test.ts",
+     "que": "una prueba de caso de uso",
+     "ficha": "pruebas-testing-api-app"
+    },
+    {
+     "ruta": "test/gates/adapters-boundary-gate.test.ts",
+     "que": "compuerta de arquitectura",
+     "ficha": "capas-gate-arquitectura"
+    }
+   ],
+   "id": "carpeta-app-test",
+   "total": 350,
+   "padre": null
+  },
+  {
+   "repo": "app",
+   "ruta": "test/application",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Las pruebas de los casos de uso: el grueso de la suite.",
+   "contiene": "Cada prueba usa la Testing API y las Mother, por el puerto UseCase.",
+   "no": "No tocan red, base de datos ni pantalla.",
+   "archivos": [
+    {
+     "ruta": "test/application/undo-move.test.ts",
+     "que": "deshacer",
+     "ficha": "pruebas-testing-api-app"
+    },
+    {
+     "ruta": "test/application/sort-business-rules.test.ts",
+     "que": "las reglas de Sort"
+    },
+    {
+     "ruta": "test/application/sync-progress.test.ts",
+     "que": "la sincronización"
+    },
+    {
+     "ruta": "test/application/session-aspect.test.ts",
+     "que": "el aspecto de sesión"
+    }
+   ],
+   "id": "carpeta-app-test-application",
+   "total": 62,
+   "padre": "carpeta-app-test"
+  },
+  {
+   "repo": "app",
+   "ruta": "test/support/testing-api",
+   "capa": 0,
+   "franja": null,
+   "resumen": "La Testing API: given, when y then con nombres del negocio.",
+   "contiene": "La clase base y una Testing API por tema: juego, jugadas, progreso, cuenta, ranking, aspectos.",
+   "no": "La prueba no construye dependencias a mano: eso queda aquí.",
+   "archivos": [
+    {
+     "ruta": "test/support/testing-api/testing-api.ts",
+     "que": "la base",
+     "ficha": "pruebas-testing-api-app"
+    },
+    {
+     "ruta": "test/support/testing-api/moves",
+     "que": "las de las jugadas"
+    },
+    {
+     "ruta": "test/support/testing-api/game",
+     "que": "las de la partida"
+    }
+   ],
+   "id": "carpeta-app-test-support-testing-api",
+   "total": 85,
+   "padre": "carpeta-app-test"
+  },
+  {
+   "repo": "app",
+   "ruta": "test/support/mothers",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Los Object Mother: datos de prueba con nombre.",
+   "contiene": "Jugadas, niveles, sesiones, progreso y tableros ya armados.",
+   "no": "No verifican nada: solo crean datos.",
+   "archivos": [
+    {
+     "ruta": "test/support/mothers/move-fit-mother.ts",
+     "que": "jugadas de Fit",
+     "ficha": "pruebas-testing-api-app"
+    },
+    {
+     "ruta": "test/support/mothers/level-mother.ts",
+     "que": "niveles"
+    },
+    {
+     "ruta": "test/support/mothers/session-mother.ts",
+     "que": "sesiones"
+    }
+   ],
+   "id": "carpeta-app-test-support-mothers",
+   "total": 19,
+   "padre": "carpeta-app-test"
+  },
+  {
+   "repo": "app",
+   "ruta": "docs",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Requisitos, arquitectura y diagramas.",
+   "contiene": "REQUIREMENTS.md, EXTENSIBILITY.md con los pasos del quinto juego y la carpeta architecture/ con capas, clases y flujos.",
+   "no": "No hay código.",
+   "archivos": [
+    {
+     "ruta": "docs/REQUIREMENTS.md",
+     "que": "requisitos y decisiones"
+    },
+    {
+     "ruta": "docs/EXTENSIBILITY.md",
+     "que": "cómo agregar un juego"
+    },
+    {
+     "ruta": "docs/architecture/layers.md",
+     "que": "las capas"
+    },
+    {
+     "ruta": "docs/architecture/classes.md",
+     "que": "el diagrama de clases"
+    }
+   ],
+   "id": "carpeta-app-docs",
+   "total": 199,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/domain/progress",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "El agregado del progreso y el ranking.",
+   "contiene": "PlayerProgress (raíz), ProgressKey, Score, LevelResult, SyncInstant, Standing y RankedBoard.",
+   "no": "Ni tablas, ni DTO, ni decoradores de Nest. No ve las clases de user/ ni de level/.",
+   "archivos": [
+    {
+     "ruta": "src/domain/progress/player-progress.ts",
+     "que": "la raíz del agregado",
+     "ficha": "ddd-agregado-progreso"
+    },
+    {
+     "ruta": "src/domain/progress/progress-key.ts",
+     "que": "su identidad: UserId y GameId",
+     "ficha": "ddd-referencia-por-id"
+    },
+    {
+     "ruta": "src/domain/progress/score.ts",
+     "que": "value object",
+     "ficha": "ddd-objetos-valor"
+    },
+    {
+     "ruta": "src/domain/progress/ranked-board.ts",
+     "que": "cómo se ordena el ranking"
+    }
+   ],
+   "id": "carpeta-api-src-domain-progress",
+   "total": 10,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/domain/level",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Los niveles que publica el backend y su validación.",
+   "contiene": "LevelDefinition, las topologías y el servicio de dominio LevelValidators, con una carpeta para Fit y otra para Sort.",
+   "no": "No lee filas ni JSON de la petición: recibe valores ya construidos.",
+   "archivos": [
+    {
+     "ruta": "src/domain/level/level-definition.ts",
+     "que": "un nivel"
+    },
+    {
+     "ruta": "src/domain/level/level-validators.ts",
+     "que": "el servicio de dominio",
+     "ficha": "ddd-servicio-dominio"
+    },
+    {
+     "ruta": "src/domain/level/topology.ts",
+     "que": "la forma del tablero"
+    },
+    {
+     "ruta": "src/domain/level/level-order.ts",
+     "que": "el orden"
+    }
+   ],
+   "id": "carpeta-api-src-domain-level",
+   "total": 31,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/domain/user",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "La cuenta: usuario y contraseña.",
+   "contiene": "User, Password, PasswordHash, la interfaz PasswordVerifier y LevelEditors.",
+   "no": "No sabe cómo se cifra: scrypt está en un adaptador.",
+   "archivos": [
+    {
+     "ruta": "src/domain/user/user.ts",
+     "que": "la entidad"
+    },
+    {
+     "ruta": "src/domain/user/password.ts",
+     "que": "value object"
+    },
+    {
+     "ruta": "src/domain/user/password-verifier.ts",
+     "que": "la interfaz que cumple el hasher"
+    },
+    {
+     "ruta": "src/domain/user/level-editors.ts",
+     "que": "quién puede editar niveles"
+    }
+   ],
+   "id": "carpeta-api-src-domain-user",
+   "total": 7,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/domain/shared",
+   "capa": 1,
+   "franja": "dominio",
+   "resumen": "Value objects que usan dos o más agregados.",
+   "contiene": "UserId, GameId, LevelId, Stars, Moves, Username y Result.",
+   "no": "Solo se importa a sí misma. Los agregados se refieren entre sí por estos ID.",
+   "archivos": [
+    {
+     "ruta": "src/domain/shared/user-id.ts",
+     "que": "UserId"
+    },
+    {
+     "ruta": "src/domain/shared/game-id.ts",
+     "que": "GameId",
+     "ficha": "ddd-referencia-por-id"
+    },
+    {
+     "ruta": "src/domain/shared/username.ts",
+     "que": "Username",
+     "ficha": "ddd-objetos-valor"
+    },
+    {
+     "ruta": "src/domain/shared/result.ts",
+     "que": "Result",
+     "ficha": "gen-result"
+    }
+   ],
+   "id": "carpeta-api-src-domain-shared",
+   "total": 13,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application",
+   "capa": 2,
+   "franja": "puertos-entrada",
+   "resumen": "El puerto de entrada genérico.",
+   "contiene": "UseCase<TRequest, TResponse>, que liga cada puerto de entrada. Las demás carpetas de la capa cuelgan de aquí.",
+   "no": "Solo importa src/domain/. Ni Nest ni Drizzle.",
+   "archivos": [
+    {
+     "ruta": "src/application/use-case.ts",
+     "que": "UseCase<TRequest, TResponse>"
+    },
+    {
+     "ruta": "src/application/thrown-value.ts",
+     "que": "un valor lanzado, para la bitácora"
+    }
+   ],
+   "id": "carpeta-api-src-application",
+   "total": 38,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/ports",
+   "capa": 2,
+   "franja": "puertos-salida",
+   "resumen": "Los puertos de salida.",
+   "contiene": "Repositorios, lectores del ranking, reloj, bitácora, emisor de tokens y cifrado de contraseñas.",
+   "no": "Ninguna implementación ni nombre de librería: dice TokenIssuer, no JWT.",
+   "archivos": [
+    {
+     "ruta": "src/application/ports/progress-repository.ts",
+     "que": "el progreso",
+     "ficha": "capas-puerto-progreso"
+    },
+    {
+     "ruta": "src/application/ports/level-repository.ts",
+     "que": "los niveles"
+    },
+    {
+     "ruta": "src/application/ports/token-issuer.ts",
+     "que": "los tokens"
+    },
+    {
+     "ruta": "src/application/ports/password-hasher.ts",
+     "que": "las contraseñas"
+    }
+   ],
+   "id": "carpeta-api-src-application-ports",
+   "total": 12,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/aspects",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "La AOP del backend.",
+   "contiene": "UseCaseAspect, LoggingAspect, SessionAspect y AuthorizationAspect.",
+   "no": "No son interceptores de Nest, y solo ellos escriben en el puerto Logger.",
+   "archivos": [
+    {
+     "ruta": "src/application/aspects/use-case-aspect.ts",
+     "que": "el decorador base"
+    },
+    {
+     "ruta": "src/application/aspects/logging-aspect.ts",
+     "que": "la bitácora"
+    },
+    {
+     "ruta": "src/application/aspects/session-aspect.ts",
+     "que": "la sesión"
+    },
+    {
+     "ruta": "src/application/aspects/authorization-aspect.ts",
+     "que": "el permiso de editar niveles",
+     "ficha": "aop-autorizacion-api"
+    }
+   ],
+   "id": "carpeta-api-src-application-aspects",
+   "total": 5,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/progress",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Sincronizar y leer el progreso.",
+   "contiene": "SyncProgressUseCase, GetProgressUseCase y la vista que reciben los controladores.",
+   "no": "No arma SQL ni respuestas HTTP.",
+   "archivos": [
+    {
+     "ruta": "src/application/progress/sync-progress.use-case.ts",
+     "que": "sincronizar",
+     "ficha": "fn-sync-api"
+    },
+    {
+     "ruta": "src/application/progress/get-progress.use-case.ts",
+     "que": "leer"
+    },
+    {
+     "ruta": "src/application/progress/progress-view.ts",
+     "que": "ProgressView, lo que sale"
+    }
+   ],
+   "id": "carpeta-api-src-application-progress",
+   "total": 4,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/auth",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Registro, inicio de sesión y token.",
+   "contiene": "RegisterUseCase, LoginUseCase, AuthenticateTokenUseCase y GetCurrentUserUseCase.",
+   "no": "No conoce JWT ni scrypt: usa TokenIssuer y PasswordHasher.",
+   "archivos": [
+    {
+     "ruta": "src/application/auth/login.use-case.ts",
+     "que": "entrar"
+    },
+    {
+     "ruta": "src/application/auth/register.use-case.ts",
+     "que": "registrarse"
+    },
+    {
+     "ruta": "src/application/auth/authenticate-token.use-case.ts",
+     "que": "validar el token"
+    }
+   ],
+   "id": "carpeta-api-src-application-auth",
+   "total": 6,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/leaderboard",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Las consultas del ranking.",
+   "contiene": "GetGlobalLeaderboardUseCase y GetLevelLeaderboardUseCase.",
+   "no": "No ordenan con SQL: el orden lo decide el dominio con RankedBoard.",
+   "archivos": [
+    {
+     "ruta": "src/application/leaderboard/get-global-leaderboard.use-case.ts",
+     "que": "global"
+    },
+    {
+     "ruta": "src/application/leaderboard/get-level-leaderboard.use-case.ts",
+     "que": "por nivel"
+    }
+   ],
+   "id": "carpeta-api-src-application-leaderboard",
+   "total": 2,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/application/levels",
+   "capa": 2,
+   "franja": "aplicacion",
+   "resumen": "Publicar y editar niveles.",
+   "contiene": "GetLevelsUseCase y UpdateLevelsUseCase, con sus fallos como tipos.",
+   "no": "No revisa permisos: eso lo hace AuthorizationAspect por fuera.",
+   "archivos": [
+    {
+     "ruta": "src/application/levels/get-levels.use-case.ts",
+     "que": "leer niveles"
+    },
+    {
+     "ruta": "src/application/levels/update-levels.use-case.ts",
+     "que": "editarlos"
+    },
+    {
+     "ruta": "src/application/levels/not-a-level-editor.ts",
+     "que": "el fallo de permiso"
+    }
+   ],
+   "id": "carpeta-api-src-application-levels",
+   "total": 6,
+   "padre": "carpeta-api-src-application"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/http",
+   "capa": 3,
+   "franja": "presentacion",
+   "resumen": "Controladores, DTO y mappers HTTP.",
+   "contiene": "Los controladores, los DTO que describen el JSON y los mappers que construyen los valores del dominio.",
+   "no": "De paquetes, Nest (y node:http solo para el nombre de los estados HTTP), y nunca importa persistence/. No importa la clase PlayerProgress: recibe una ProgressView.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/http/progress.controller.ts",
+     "que": "rutas del progreso"
+    },
+    {
+     "ruta": "src/adapters/http/auth.controller.ts",
+     "que": "rutas de la cuenta"
+    },
+    {
+     "ruta": "src/adapters/http/progress-dto.mapper.ts",
+     "que": "DTO a dominio"
+    },
+    {
+     "ruta": "src/adapters/http/http-error.filter.ts",
+     "que": "los errores HTTP"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-http",
+   "total": 26,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/persistence",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Los repositorios con Drizzle.",
+   "contiene": "Repositorios, mappers de filas y el esquema de las tablas.",
+   "no": "De paquetes solo drizzle-orm: ni Nest, ni nada de http/.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/persistence/drizzle-progress-repository.ts",
+     "que": "implementa ProgressRepository",
+     "ficha": "capas-puerto-progreso"
+    },
+    {
+     "ruta": "src/adapters/persistence/progress-row.mapper.ts",
+     "que": "fila a agregado"
+    },
+    {
+     "ruta": "src/adapters/persistence/schema.ts",
+     "que": "las tablas"
+    },
+    {
+     "ruta": "src/adapters/persistence/drizzle-leaderboard-reader.ts",
+     "que": "lee el ranking"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-persistence",
+   "total": 11,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/jwt",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "El token de sesión.",
+   "contiene": "JwtTokenIssuer, que implementa TokenIssuer.",
+   "no": "De paquetes solo @nestjs/jwt.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/jwt/jwt-token-issuer.ts",
+     "que": "JwtTokenIssuer"
+    },
+    {
+     "ruta": "src/adapters/jwt/README.md",
+     "que": "la nota de la carpeta"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-jwt",
+   "total": 2,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/crypto",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "Cifrado de contraseñas e identificadores.",
+   "contiene": "ScryptPasswordHasher y RandomUserIdGenerator.",
+   "no": "Solo usa node:crypto.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/crypto/scrypt-password-hasher.ts",
+     "que": "implementa PasswordHasher"
+    },
+    {
+     "ruta": "src/adapters/crypto/random-user-id-generator.ts",
+     "que": "implementa UserIdGenerator"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-crypto",
+   "total": 3,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/clock",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "El reloj del servidor.",
+   "contiene": "SystemClock y PerformanceStopwatch.",
+   "no": "Ningún paquete ni módulo de Node.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/clock/system-clock.ts",
+     "que": "implementa Clock"
+    },
+    {
+     "ruta": "src/adapters/clock/performance-stopwatch.ts",
+     "que": "implementa Stopwatch"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-clock",
+   "total": 3,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/adapters/logging",
+   "capa": 3,
+   "franja": "adaptadores",
+   "resumen": "La bitácora.",
+   "contiene": "NestLogger, que implementa el puerto Logger y escribe el texto.",
+   "no": "De paquetes solo @nestjs/common.",
+   "archivos": [
+    {
+     "ruta": "src/adapters/logging/nest-logger.ts",
+     "que": "NestLogger"
+    },
+    {
+     "ruta": "src/adapters/logging/README.md",
+     "que": "la nota de la carpeta"
+    }
+   ],
+   "id": "carpeta-api-src-adapters-logging",
+   "total": 2,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/infrastructure",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "El pegamento de Nest y la raíz de composición.",
+   "contiene": "AppModule, que liga cada puerto con su adaptador y arma los aspectos, la configuración HTTP, la conexión y la autenticación. main.ts solo arranca.",
+   "no": "Ninguna clase de aquí implementa un puerto de la aplicación, y solo app.module.ts los importa.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/app.module.ts",
+     "que": "la raíz de composición",
+     "ficha": "aop-autorizacion-api"
+    },
+    {
+     "ruta": "src/infrastructure/http-app.ts",
+     "que": "el prefijo /v1 y Swagger"
+    },
+    {
+     "ruta": "src/main.ts",
+     "que": "el arranque"
+    }
+   ],
+   "id": "carpeta-api-src-infrastructure",
+   "total": 7,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "src/infrastructure/database",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "La conexión a PostgreSQL.",
+   "contiene": "El módulo de base de datos y la conexión.",
+   "no": "Las consultas no están aquí: están en los repositorios de la capa 3.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/database/connection.ts",
+     "que": "la conexión"
+    },
+    {
+     "ruta": "src/infrastructure/database/database.module.ts",
+     "que": "DatabaseModule"
+    }
+   ],
+   "id": "carpeta-api-src-infrastructure-database",
+   "total": 3,
+   "padre": "carpeta-api-src-infrastructure"
+  },
+  {
+   "repo": "api",
+   "ruta": "src/infrastructure/auth",
+   "capa": 4,
+   "franja": "adaptadores",
+   "resumen": "La configuración de la autenticación.",
+   "contiene": "Lee del entorno el secreto del JWT, los editores de niveles y el límite de intentos.",
+   "no": "No valida tokens: eso es un caso de uso.",
+   "archivos": [
+    {
+     "ruta": "src/infrastructure/auth/auth-config.ts",
+     "que": "la configuración"
+    }
+   ],
+   "id": "carpeta-api-src-infrastructure-auth",
+   "total": 1,
+   "padre": "carpeta-api-src-infrastructure"
+  },
+  {
+   "repo": "api",
+   "ruta": "test",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Las pruebas del backend.",
+   "contiene": "Unitarias, de dominio, de extremo a extremo por HTTP, de integración y compuertas.",
+   "no": "Ninguna se conecta a una base de datos.",
+   "archivos": [
+    {
+     "ruta": "test/unit/application/login.use-case.spec.ts",
+     "que": "una prueba de caso de uso",
+     "ficha": "pruebas-api-object-mother"
+    },
+    {
+     "ruta": "test/progress.e2e-spec.ts",
+     "que": "extremo a extremo"
+    },
+    {
+     "ruta": "test/integration/app-module.spec.ts",
+     "que": "el cableado de AppModule"
+    },
+    {
+     "ruta": "test/gates/domain-surface.gate.spec.ts",
+     "que": "compuerta del dominio"
+    }
+   ],
+   "id": "carpeta-api-test",
+   "total": 116,
+   "padre": null
+  },
+  {
+   "repo": "api",
+   "ruta": "test/support/testing-api",
+   "capa": 0,
+   "franja": null,
+   "resumen": "La Testing API del backend.",
+   "contiene": "Una por caso de uso, aspecto o agregado, y en http/ las de los endpoints.",
+   "no": "La prueba no arma dobles a mano: eso queda aquí.",
+   "archivos": [
+    {
+     "ruta": "test/support/testing-api/login.test-api.ts",
+     "que": "inicio de sesión",
+     "ficha": "pruebas-api-object-mother"
+    },
+    {
+     "ruta": "test/support/testing-api/sync-progress.test-api.ts",
+     "que": "sincronización"
+    },
+    {
+     "ruta": "test/support/testing-api/player-progress.test-api.ts",
+     "que": "el agregado"
+    }
+   ],
+   "id": "carpeta-api-test-support-testing-api",
+   "total": 27,
+   "padre": "carpeta-api-test"
+  },
+  {
+   "repo": "api",
+   "ruta": "test/support/object-mother",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Los Object Mother del backend.",
+   "contiene": "Usuarios, progreso, niveles y tableros.",
+   "no": "No verifican nada: solo crean datos.",
+   "archivos": [
+    {
+     "ruta": "test/support/object-mother/user-mother.ts",
+     "que": "usuarios",
+     "ficha": "pruebas-api-object-mother"
+    },
+    {
+     "ruta": "test/support/object-mother/progress-mother.ts",
+     "que": "progreso"
+    },
+    {
+     "ruta": "test/support/object-mother/level-mother.ts",
+     "que": "niveles"
+    }
+   ],
+   "id": "carpeta-api-test-support-object-mother",
+   "total": 4,
+   "padre": "carpeta-api-test"
+  },
+  {
+   "repo": "api",
+   "ruta": "docs",
+   "capa": 0,
+   "franja": null,
+   "resumen": "Requisitos, arquitectura y despliegue.",
+   "contiene": "REQUIREMENTS.md, DEPLOY.md y architecture/ con capas, clases y flujos.",
+   "no": "No hay código.",
+   "archivos": [
+    {
+     "ruta": "docs/REQUIREMENTS.md",
+     "que": "requisitos"
+    },
+    {
+     "ruta": "docs/architecture/layers.md",
+     "que": "las capas"
+    },
+    {
+     "ruta": "docs/architecture/classes.md",
+     "que": "las clases"
+    },
+    {
+     "ruta": "docs/DEPLOY.md",
+     "que": "el despliegue"
+    }
+   ],
+   "id": "carpeta-api-docs",
+   "total": 106,
+   "padre": null
+  }
+ ],
+ "convenciones": [
+  {
+   "regla": "kebab-case en todos los archivos y carpetas",
+   "porque": "Se escribe todo en minúsculas con guiones, y el nombre del archivo es el de su clase principal: GameEngine vive en game-engine.ts.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/domain/engine/turn/game-engine.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "src/application/progress/sync-progress.use-case.ts"
+    }
+   ]
+  },
+  {
+   "regla": "Un archivo por clase principal",
+   "porque": "Así el árbol se lee como el diagrama de clases. La excepción son las familias pequeñas que se entienden juntas: las cinco fases en game-phase.ts o las metas en achievement-goal.ts.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/domain/engine/turn/game-phase.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/achievements/achievement-goal.ts"
+    }
+   ]
+  },
+  {
+   "regla": "El sufijo dice el rol",
+   "porque": "-repository, -gateway, -aspect, -factory, -rules, -mapper, -presenter: antes de abrirlo ya se sabe qué patrón o qué papel tiene.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/adapters/local-progress-repository.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/adapters/api/api-progress-gateway.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/application/aspects/logging-aspect.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-sort/sort-factory.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts"
+    }
+   ]
+  },
+  {
+   "regla": "El prefijo dice con qué se implementa",
+   "porque": "Un puerto no nombra tecnología; su implementación sí: ProgressRepository contra LocalProgressRepository y DrizzleProgressRepository. Así no hay acoplamiento estructural.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/application/ports/progress-repository.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/adapters/local-progress-repository.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "src/adapters/persistence/drizzle-progress-repository.ts"
+    }
+   ]
+  },
+  {
+   "regla": "En la API, el sufijo con punto de Nest",
+   "porque": "*.use-case.ts, *.controller.ts, *.module.ts, *.mapper.ts y *.dto.ts. En la app los casos de uso no llevan sufijo porque la carpeta application/ ya lo dice.",
+   "ejemplos": [
+    {
+     "repo": "api",
+     "ruta": "src/application/auth/login.use-case.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "src/adapters/http/progress.controller.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "src/infrastructure/app.module.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/application/game/apply-move.ts"
+    }
+   ]
+  },
+  {
+   "regla": "Casos de uso con nombre de acción",
+   "porque": "Verbo y objeto: StartGame, ApplyMove, SyncProgress. Las carpetas son los temas: game, progress, account.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/application/game/start-game.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/application/progress/sync-progress.ts"
+    }
+   ]
+  },
+  {
+   "regla": "Carpetas de casos de uso por tema, las mismas en los dos repos",
+   "porque": "Quien conoce la app encuentra lo mismo en la API: progress, leaderboard, levels.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/application/leaderboard"
+    },
+    {
+     "repo": "api",
+     "ruta": "src/application/leaderboard"
+    }
+   ]
+  },
+  {
+   "regla": "Las cuatro variantes con el prefijo hexa-",
+   "porque": "hexa-lines, hexa-fit, hexa-sort y hexa-merge son los nombres de los juegos. Dentro, los archivos usan el nombre corto: lines-, fit-, sort-, merge-.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-lines"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-fit"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-sort"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/domain/variants/hexa-merge"
+    }
+   ]
+  },
+  {
+   "regla": "La letra I solo en contratos del dominio",
+   "porque": "IGameRules, IVariantFactory, IScoringPolicy o IMergeable llevan la I. Los puertos de la aplicación no: ProgressRepository, LevelRepository.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "src/domain/engine/turn/rules.ts"
+    },
+    {
+     "repo": "app",
+     "ruta": "src/application/ports/level-repository.ts"
+    }
+   ]
+  },
+  {
+   "regla": "Pruebas: *.test.ts en la app, *.spec.ts en la API",
+   "porque": "Cada repo usa la costumbre de su herramienta: Jest en la app y Vitest en la API. Los ayudantes se llaman *-mother.ts, *.test-api.ts y *-double.ts.",
+   "ejemplos": [
+    {
+     "repo": "app",
+     "ruta": "test/application/undo-move.test.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "test/unit/application/login.use-case.spec.ts"
+    },
+    {
+     "repo": "api",
+     "ruta": "test/support/testing-api/login.test-api.ts"
+    }
+   ]
+  }
+ ],
+ "practica": [
+  {
+   "pregunta": "El aspecto que exige sesión",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-application-aspects",
+   "ruta": "src/application/aspects/session-aspect.ts",
+   "ficha": "aop-session-aspect"
+  },
+  {
+   "pregunta": "La regla de la cascada de Sort",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-domain-variants-hexa-sort",
+   "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+   "ficha": "fn-cascada-sort"
+  },
+  {
+   "pregunta": "El puerto genérico que implementan todos los casos de uso de la app",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-application",
+   "ruta": "src/application/use-case.ts",
+   "ficha": "aop-use-case"
+  },
+  {
+   "pregunta": "El Template Method del turno",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-domain-engine-turn",
+   "ruta": "src/domain/engine/turn/rules.ts",
+   "ficha": "pat-template-method"
+  },
+  {
+   "pregunta": "El tablero genérico",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-domain-engine-board",
+   "ruta": "src/domain/engine/board/board.ts",
+   "ficha": "gen-board"
+  },
+  {
+   "pregunta": "El Composite de las formas de pieza",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-domain-engine-geometry",
+   "ruta": "src/domain/engine/geometry/shape-node.ts",
+   "ficha": "pat-composite"
+  },
+  {
+   "pregunta": "La raíz de composición de la app",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-infrastructure",
+   "ruta": "src/infrastructure/composition-root.ts",
+   "ficha": "capas-raiz-composicion"
+  },
+  {
+   "pregunta": "La lista de juegos que se edita para agregar uno",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-infrastructure",
+   "ruta": "src/infrastructure/registered-games.ts",
+   "ficha": "capas-registro-juegos"
+  },
+  {
+   "pregunta": "El puerto del progreso, la interfaz",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-application-ports",
+   "ruta": "src/application/ports/progress-repository.ts",
+   "ficha": "capas-puerto-progreso"
+  },
+  {
+   "pregunta": "El adaptador que guarda el progreso en el teléfono",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-adapters",
+   "ruta": "src/adapters/local-progress-repository.ts",
+   "ficha": "capas-puerto-progreso"
+  },
+  {
+   "pregunta": "El que publica los eventos del juego a sus oyentes",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-adapters",
+   "ruta": "src/adapters/game-event-bus.ts",
+   "ficha": "pat-observer"
+  },
+  {
+   "pregunta": "El adaptador HTTP que sincroniza con el backend",
+   "repo": "app",
+   "carpeta": "carpeta-app-src-adapters-api",
+   "ruta": "src/adapters/api/api-progress-gateway.ts",
+   "ficha": null
+  },
+  {
+   "pregunta": "El agregado PlayerProgress",
+   "repo": "api",
+   "carpeta": "carpeta-api-src-domain-progress",
+   "ruta": "src/domain/progress/player-progress.ts",
+   "ficha": "ddd-agregado-progreso"
+  },
+  {
+   "pregunta": "El servicio de dominio que valida niveles",
+   "repo": "api",
+   "carpeta": "carpeta-api-src-domain-level",
+   "ruta": "src/domain/level/level-validators.ts",
+   "ficha": "ddd-servicio-dominio"
+  },
+  {
+   "pregunta": "El aspecto que restringe quién edita niveles",
+   "repo": "api",
+   "carpeta": "carpeta-api-src-application-aspects",
+   "ruta": "src/application/aspects/authorization-aspect.ts",
+   "ficha": "aop-autorizacion-api"
+  },
+  {
+   "pregunta": "El repositorio que habla con PostgreSQL",
+   "repo": "api",
+   "carpeta": "carpeta-api-src-adapters-persistence",
+   "ruta": "src/adapters/persistence/drizzle-progress-repository.ts",
+   "ficha": "capas-puerto-progreso"
+  },
+  {
+   "pregunta": "Donde la API liga cada puerto con su adaptador",
+   "repo": "api",
+   "carpeta": "carpeta-api-src-infrastructure",
+   "ruta": "src/infrastructure/app.module.ts",
+   "ficha": "aop-autorizacion-api"
+  },
+  {
+   "pregunta": "Los Object Mother del backend",
+   "repo": "api",
+   "carpeta": "carpeta-api-test-support-object-mother",
+   "ruta": "test/support/object-mother/user-mother.ts",
+   "ficha": "pruebas-api-object-mother"
+  }
+ ]
+}
