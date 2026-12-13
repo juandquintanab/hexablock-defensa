@@ -1,0 +1,272 @@
+{
+  "preparacion": {
+    "titulo": "Antes de entrar",
+    "puntos": [
+      { "que": "Despertar el backend unos minutos antes.", "detalle": "El plan gratis de Render duerme el servicio tras 15 minutos sin uso y la primera petición tarda cerca de un minuto. Abrir la ruta de salud:", "enlace": { "href": "https://hexablock-api-qb26.onrender.com/v1/health", "texto": "hexablock-api-qb26.onrender.com/v1/health" } },
+      { "que": "Iniciar sesión una vez en el teléfono.", "detalle": "Así el ranking y la sincronización responden al primer toque. No repitan intentos con la contraseña mala: el backend limita los intentos." },
+      { "que": "Ganar antes el nivel 1 de Hexa Sort y el nivel 1 de Hexa Fit (figura hexágono).", "detalle": "Cada nivel se abre al ganar el anterior, y la demo de la cascada usa el nivel 2 de Sort. Ensayen esa jugada una vez." },
+      { "que": "Dejar una partida de Lines o de Merge a medias.", "detalle": "Al volver a abrirla la app pregunta «¿Continuar la partida guardada?», y eso se puede mostrar." },
+      { "que": "Batería cargada, sonido activado y brillo alto.", "detalle": "Para que se noten los efectos en la mano del profesor." },
+      { "que": "Plan B: un Android con el APK instalado.", "detalle": "Si Expo falla por la red. El APK se publica en el release de GitHub y habla con el mismo backend." },
+      { "que": "En la laptop, abiertas las pestañas de GitHub de los dos repos.", "detalle": "hexablock-app y hexablock-api, en la raíz, para navegar por carpetas con clics." }
+    ]
+  },
+  "capas": {
+    "titulo": "Cómo justificamos la separación por capas",
+    "pregunta": "«¿Cómo justifican que separaron por capas?»",
+    "en_un_minuto": [
+      "Separamos por una razón: las reglas de los juegos no deben cambiar porque cambie la tecnología.",
+      "En el centro está el dominio, en src/domain: el tablero, las geometrías, el motor y las reglas de cada juego. Es TypeScript puro y no importa React, Expo ni nada de afuera.",
+      "Alrededor está la aplicación, en src/application: los casos de uso. Orquestan una acción y piden lo de afuera por puertos, que son interfaces.",
+      "Después vienen los adaptadores, en src/adapters: implementan esos puertos y traducen entre nuestros objetos y el formato de afuera, como JSON o la API. Aquí están también los presentadores.",
+      "Afuera está la infraestructura, en src/infrastructure junto con las pantallas de app: React Native, el almacenamiento del teléfono, el sonido y la raíz de composición, que es quien hace los new.",
+      "Todo apunta hacia adentro. Cuando algo de adentro necesita algo de afuera, se invierte la dependencia con un puerto. Y no es una promesa: pnpm arch lo comprueba en la CI."
+    ],
+    "capas": [
+      { "n": 1, "nombre": "Dominio", "carpeta": "src/domain", "tiene": "Board, GameEngine, las geometrías y las reglas de los cuatro juegos (SortRules, LinesRules, FitRules, MergeRules).", "no": "No importa ninguna otra capa ni ningún paquete." },
+      { "n": 2, "nombre": "Aplicación", "carpeta": "src/application", "tiene": "Los casos de uso (ApplyMove, StartGame, SyncProgress…), los aspectos y los puertos en ports/.", "no": "No sabe de pantallas, de HTTP ni del almacenamiento del teléfono." },
+      { "n": 3, "nombre": "Adaptadores", "carpeta": "src/adapters", "tiene": "GamePresenter, LocalProgressRepository, ApiProgressGateway, los mappers y los textos en texts/.", "no": "No importa la infraestructura ni paquetes de la plataforma." },
+      { "n": 4, "nombre": "Infraestructura", "carpeta": "src/infrastructure", "tiene": "CompositionRoot, DeviceKeyValueStore, AudioManager, la interfaz en ui/ y board/. Las pantallas (rutas) están en app/.", "no": "Nadie de adentro la conoce: se la puede cambiar sin tocar reglas ni casos de uso." }
+    ],
+    "regla": "La regla de dependencia: las dependencias del código apuntan siempre hacia adentro. Infraestructura → adaptadores → aplicación → dominio.",
+    "ejemplos": [
+      { "frontera": "En el dominio: una regla de negocio", "texto": "Diez o más fichas del mismo color arriba vacían la pila y cuentan una meta. Eso es el juego, con pantalla o sin ella, y por eso vive en SortRules y no en el componente que dibuja la pila.", "repo": "app", "ruta": "src/domain/variants/hexa-sort/sort-rules.ts", "ficha": "reglas-empresa-aplicacion" },
+      { "frontera": "De dominio a aplicación: un caso de uso que orquesta con puertos", "texto": "ApplyMove pide la partida en curso al puerto GameRepository, deja que el motor juegue el turno y entrega los eventos al puerto GameEventPublisher. No tiene ninguna regla de un juego y sirve para los cuatro.", "repo": "app", "ruta": "src/application/game/apply-move.ts", "ficha": "pat-observer" },
+      { "frontera": "De aplicación hacia afuera: un adaptador y su driver", "texto": "El puerto ProgressRepository lo implementa LocalProgressRepository (adaptador), que escribe sobre la interfaz KeyValueStore. El driver DeviceKeyValueStore (infraestructura) es el único que importa AsyncStorage.", "repo": "app", "ruta": "src/infrastructure/device-key-value-store.ts", "ficha": "capas-almacen-clave-valor" }
+    ],
+    "comprobacion": "pnpm arch corre dependency-cruiser y falla si un import cruza una frontera al revés. Va dentro de pnpm verify, que es lo que ejecuta la CI en cada pull request.",
+    "api": {
+      "texto": "El backend usa las mismas cuatro carpetas. PlayerProgress y sus reglas en src/domain; SyncProgressUseCase y sus puertos en src/application; los controladores HTTP y los repositorios de Drizzle en src/adapters; NestJS, la base de datos y AppModule, que cablea todo, en src/infrastructure. Nest solo aparece en el borde: el dominio y la aplicación no importan ningún paquete.",
+      "rutas": ["src/domain", "src/application", "src/adapters", "src/infrastructure/app.module.ts"]
+    },
+    "repreguntas": [
+      { "p": "«¿Y por qué no todo en los componentes de React?»", "r": "Funciona con un juego. Con cuatro juegos y tres figuras las reglas quedarían repetidas y atadas a la pantalla, y no se podrían probar sin dibujarla." },
+      { "p": "«¿Dónde está el controlador?»", "r": "En la app, GamePresenter recibe la intención de la pantalla y llama al caso de uso. En el backend son las clases *.controller.ts de src/adapters/http." },
+      { "p": "«¿Cuál es el costo?»", "r": "Más archivos y más cableado. Lo pagamos porque se anuncian cambios en la defensa: un tamaño de tablero, una puntuación o una pieza nueva caen en un solo sitio." }
+    ]
+  },
+  "bloques": [
+    {
+      "id": "demo-motor",
+      "titulo": "Un motor, muchas formas",
+      "idea": "Lo que nos diferencia: cuatro juegos y tres figuras de tablero sobre el mismo motor.",
+      "puntos": [
+        {
+          "titulo": "La portada y Hexi",
+          "mostrar": "La pantalla de inicio antes de tocar nada.",
+          "pedir": "«Toque el engranaje y mire lo que hay en Ajustes; después toque Jugar».",
+          "ve": "El logo con piezas que caen detrás, Hexi (la mascota), y la cortina de hexágonos que cubre la pantalla y destapa el mapa. En Ajustes: sonido, idioma y figura del tablero.",
+          "puente": "La pantalla solo dibuja lo que le da HomePresenter; los textos salen del catálogo de src/adapters/texts.",
+          "rutas": [["app", "app/index.tsx"], ["app", "src/infrastructure/ui/curtain.tsx"], ["app", "src/infrastructure/ui/hexi.tsx"]],
+          "fichas": []
+        },
+        {
+          "titulo": "El selector de figura",
+          "mostrar": "Cambiar de hexágono a cuadrado y a triángulo desde Ajustes.",
+          "pedir": "«Elija Triángulo y entre a cualquier juego».",
+          "ve": "Las piezas que caen en la portada, el mapa y el tablero toman la forma elegida. El mismo juego, con las mismas reglas, ahora en triángulos.",
+          "puente": "Cada figura es una GeometryFactory (HexGeometry, SquareGeometry, TriangleGeometry) y el tablero es Board<TCell, TCoord, TAxis>: cambiar de figura cambia ese argumento, no el motor.",
+          "rutas": [["app", "src/infrastructure/ui/figure-selector.tsx"], ["app", "src/infrastructure/registered-games.ts"], ["app", "src/domain/engine/geometry/geometry-factory.ts"]],
+          "fichas": ["gen-board", "pat-abstract-factory"]
+        },
+        {
+          "titulo": "Los niveles de muestra de cuadrado y triángulo",
+          "mostrar": "El selector de niveles de Fit en hexágono y luego en cuadrado.",
+          "pedir": "«Compare cuántos niveles hay en cada figura».",
+          "ve": "Hexágono, el juego del enunciado: 15 niveles de Fit y 10 de Sort. Cuadrado y triángulo: 3 de cada uno, como muestra. Lines y Merge no tienen niveles.",
+          "puente": "Los niveles son archivos JSON en src/adapters/levels y los arman builders del dominio. Cada archivo dice su figura en «topology».",
+          "rutas": [["app", "src/adapters/levels"], ["app", "src/domain/variants/hexa-fit/fit-level-builder.ts"]],
+          "fichas": ["pat-builder"]
+        },
+        {
+          "titulo": "El mapa de mundos",
+          "mostrar": "Los cuatro mundos: Estación Línea, La Colmena, Pilópolis y Fuente Fusión.",
+          "pedir": "«Toque un mundo».",
+          "ve": "Cada mundo tiene su monumento animado, un carrito recorre el camino y arriba a la izquierda está el total de estrellas. Al tocar sube su letrero con «Jugar», «Cómo jugar» y «Clasificación», más las estrellas o «Tu mejor».",
+          "puente": "El mapa sale del registro: registeredGames() es la única lista que empareja cada GameId con su IVariantFactory, su pantalla y su color.",
+          "rutas": [["app", "app/map.tsx"], ["app", "src/infrastructure/ui/world-map.tsx"], ["app", "src/infrastructure/registered-games.ts"]],
+          "fichas": ["capas-registro-juegos", "gen-variant-factory"]
+        },
+        {
+          "titulo": "Candados, estrellas, tutorial y pausa",
+          "mostrar": "El selector de niveles de Fit o Sort, el tutorial y el letrero de pausa.",
+          "pedir": "«Toque un nivel con candado; después abra uno, pause y abra “Cómo jugar”».",
+          "ve": "El nivel bloqueado no responde, el abierto «respira» y el ganado muestra sus estrellas y su botón de clasificación. La pausa permite seguir, reiniciar, volver al mapa, silenciar y abrir el tutorial. Con la pausa el reloj no corre.",
+          "puente": "La pantalla no decide qué está bloqueado: se lo dice el caso de uso ListLevels. La pausa es una fase del motor (PausedPhase), el patrón State.",
+          "rutas": [["app", "app/levels/[gameId].tsx"], ["app", "src/infrastructure/ui/tutorial.tsx"], ["app", "src/infrastructure/ui/pause-sign.tsx"], ["app", "src/application/levels/list-levels.ts"]],
+          "fichas": ["pat-state"]
+        }
+      ],
+      "hilo": [
+        { "cuando": "Portada", "di": "Lo que ve es la portada: Hexi, el logo y las piezas que caen. Toda esta interfaz está en src/infrastructure/ui, la capa de afuera, y ninguna regla del juego vive ahí." },
+        { "cuando": "Portada", "di": "Las rutas de Expo Router están en la carpeta app. Cada pantalla pide un presentador y solo dibuja lo que el presentador le entrega." },
+        { "cuando": "Ajustes", "di": "En Ajustes está el idioma. Ningún texto está escrito en las pantallas: salen de es.ts y en.ts, en src/adapters/texts." },
+        { "cuando": "Selector de figura", "di": "Aquí elige hexágono, cuadrado o triángulo. El enunciado pide hexágonos; usted pidió en clase otras geometrías, y por eso el tablero no se llama HexBoard sino Board." },
+        { "cuando": "Selector de figura", "di": "Board es genérico en la celda, la coordenada y el eje. Son cosas independientes: la figura puede cambiar sin cambiar lo que hay en la celda." },
+        { "cuando": "Selector de figura", "di": "Cada figura es una fábrica de geometría, una Abstract Factory: entrega juntas la topología, las coordenadas y las formas de las piezas, para que no se mezclen las de una figura con otra." },
+        { "cuando": "Selector de figura", "di": "La otra opción era un if por figura dentro de cada juego. Serían cuatro juegos por tres figuras, y agregar una cuarta obligaría a editar los cuatro." },
+        { "cuando": "Mapa", "di": "Cada mundo es un juego. El motor nunca pregunta qué juego está corriendo: solo conoce las interfaces de reglas y de puntuación." },
+        { "cuando": "Mapa", "di": "Cada juego entrega sus piezas con una IVariantFactory: el estado inicial, las reglas, la puntuación y el historial. Eso es una familia que tiene que ser coherente." },
+        { "cuando": "Mapa", "di": "La lista de juegos está en un solo archivo, registered-games.ts, en infraestructura. Un quinto juego se suma ahí y el mapa lo muestra." },
+        { "cuando": "Niveles", "di": "Los niveles son datos en JSON, y un builder del dominio los arma y los valida. Un nivel nuevo no es código nuevo." },
+        { "cuando": "Niveles", "di": "El candado no lo decide el botón. El caso de uso ListLevels dice el estado de cada nivel a partir del progreso guardado, y StartGame vuelve a negarse si el nivel está bloqueado." },
+        { "cuando": "Pausa", "di": "La pausa no es un booleano en la pantalla: el motor cambia de fase, y la fase pausada rechaza las jugadas. Es el patrón State." },
+        { "cuando": "En cualquier momento", "di": "Lo visual lo revisamos a mano, porque no hacemos pruebas de interfaz. Todo lo que tiene lógica se prueba por el caso de uso, sin dibujar nada." }
+      ]
+    },
+    {
+      "id": "demo-jugar",
+      "titulo": "Jugar",
+      "idea": "El profesor juega los cuatro y el equipo explica qué pasa por dentro en cada turno.",
+      "puntos": [
+        {
+          "titulo": "Lines: la vista previa",
+          "mostrar": "Arrastrar una pieza de la bandeja sin soltarla.",
+          "pedir": "«Arrastre una pieza sobre un espacio libre y después sobre uno ocupado, sin soltar».",
+          "ve": "La pieza se dibuja en verde donde cabe y en rojo donde no, y se marcan las líneas que se limpiarían. Si suelta en rojo, suena el aviso y la pieza vuelve a la bandeja.",
+          "puente": "La pantalla no repite reglas: PreviewMove pregunta al motor, que responde sobre una copia del estado con clone(), sin jugar el turno.",
+          "rutas": [["app", "src/infrastructure/ui/piece-drag.tsx"], ["app", "src/application/game/preview-move.ts"], ["app", "src/domain/engine/cloneable.ts"]],
+          "fichas": ["gen-game-engine"]
+        },
+        {
+          "titulo": "Lines: limpiar líneas, combos y puntos",
+          "mostrar": "Completar una línea. En la figura cuadrada el tablero de Lines es de 25 casillas y sale mucho más rápido.",
+          "pedir": "«Complete una fila; si puede, dos a la vez».",
+          "ve": "Las fichas de la línea salen, flota «+N», el número del letrero sube contando. Con 2 líneas, «¡Doble!»; con 3, «¡Triple!» y la pantalla tiembla; con más, «¡Increíble!».",
+          "puente": "La puntuación base es una Strategy (LinesScoring) y el combo con racha la envuelve como Decorator (ComboMultiplierDecorator).",
+          "rutas": [["app", "src/domain/variants/hexa-lines/lines-scoring.ts"], ["app", "src/domain/variants/hexa-lines/combo-multiplier-decorator.ts"], ["app", "src/infrastructure/ui/combo-sticker.tsx"]],
+          "fichas": ["pat-strategy-decorator"]
+        },
+        {
+          "titulo": "Fit: rotar, quitar, deshacer y las estrellas",
+          "mostrar": "El nivel 1 de Fit: tres piezas sobre seis casillas.",
+          "pedir": "«Elija una pieza, gírela y póngala; tóquela para quitarla; deshaga y rehaga».",
+          "ve": "El botón redondo gira la pieza, tocar una pieza puesta la devuelve a la bandeja, deshacer y rehacer no tienen límite, el reloj corre en vivo y al ganar salen las estrellas. Cada estrella exige un máximo de movimientos y de tiempo.",
+          "puente": "Cada jugada es un MoveCommand que guarda la foto del estado antes y después (Memento). El historial de Fit es RedoableHistory.",
+          "rutas": [["app", "src/infrastructure/ui/fit-controls.tsx"], ["app", "src/domain/engine/turn/move-command.ts"], ["app", "src/domain/engine/history/redoable-history.ts"], ["app", "src/domain/variants/hexa-fit/fit-stars.ts"]],
+          "fichas": ["pat-command-memento"]
+        },
+        {
+          "titulo": "Sort: la bandeja y una cascada con dos transferencias",
+          "mostrar": "El nivel 2 de Sort en hexágono. La bandeja trae tres pilas: una toda roja, una roja sobre azul y una roja sobre verde.",
+          "pedir": "«Ponga la segunda pila a un lado del centro, la tercera en el lado opuesto, y la toda roja en el centro».",
+          "ve": "Las dos primeras no se tocan y no pasa nada. Al poner la del centro, las fichas rojas de los dos lados saltan hacia ella, llega a 10, la pila se limpia y gana el nivel en 3 movimientos, con 3 estrellas.",
+          "puente": "La cascada y el «10 o más» son reglas de negocio de empresa y están en SortRules, en el dominio. Gana la pila con la corrida de arriba más larga y el empate se resuelve por un orden fijo de coordenadas.",
+          "rutas": [["app", "src/domain/variants/hexa-sort/sort-rules.ts"], ["app", "src/adapters/levels/sort/sort-02.json"]],
+          "fichas": ["fn-cascada-sort", "reglas-empresa-aplicacion"]
+        },
+        {
+          "titulo": "Merge: deslizar, fusionar y deshacer uno",
+          "mostrar": "Un par de deslizamientos y el botón de deshacer.",
+          "pedir": "«Deslice en cualquier dirección y después deshaga dos veces seguidas».",
+          "ve": "Las fichas siguen al dedo, las iguales que chocan se funden en una del doble y aparece una ficha nueva. Solo se deshace una jugada: a la segunda el botón ya no responde. En hexágono hay seis direcciones y en cuadrado cuatro.",
+          "puente": "La fábrica de Merge entrega un MoveHistory con UndoLimit de 1. La ficha nueva sale de un azar con semilla, así que al deshacer y repetir sale la misma.",
+          "rutas": [["app", "src/domain/variants/hexa-merge/merge-factory.ts"], ["app", "src/domain/engine/history/undo-limit.ts"], ["app", "src/domain/variants/hexa-merge/merge-rules.ts"]],
+          "fichas": ["gen-mergeable", "pat-command-memento"]
+        },
+        {
+          "titulo": "Victoria, derrota, nuevo récord y partida guardada",
+          "mostrar": "El letrero final de un nivel y el de un juego sin niveles. Salir a mitad de Lines y volver.",
+          "pedir": "«Termine la partida; después salga al mapa a mitad de otra y vuelva a entrar».",
+          "ve": "«¡Victoria!» con estrellas y confeti o «Fin del juego» con Hexi triste; «¡Nuevo récord!» en Lines y Merge. Al volver: «¿Continuar la partida guardada?».",
+          "puente": "FinishGame tiene el orden «guardar y después sincronizar» y no pregunta qué juego es: cada tipo de juego trae su GameEnd.",
+          "rutas": [["app", "src/infrastructure/ui/result-screens.tsx"], ["app", "src/infrastructure/ui/continue-question.tsx"], ["app", "src/application/game/finish-game.ts"], ["app", "src/adapters/local-game-repository.ts"]],
+          "fichas": []
+        }
+      ],
+      "hilo": [
+        { "cuando": "Cualquier juego", "di": "Cada jugada que usted hace sigue el mismo camino: la pantalla manda la intención, GamePresenter llama a ApplyMove, y ApplyMove le pide el turno al motor." },
+        { "cuando": "Cualquier juego", "di": "El turno es un Template Method en BaseGameRules: validar, aplicar, resolver y evaluar, siempre en ese orden. Cada juego escribe los pasos, no el orden." },
+        { "cuando": "Lines, arrastrando", "di": "El verde y el rojo no los calcula la pantalla. Le preguntamos a las reglas sobre una copia del estado, así la vista previa nunca contradice al juego ni cambia la partida." },
+        { "cuando": "Lines, limpiando", "di": "Los puntos salen de una Strategy, para que cada juego puntúe distinto sin tocar el motor. El combo es un Decorator encima: suma sin modificar la puntuación base." },
+        { "cuando": "Lines, si tiembla", "di": "El temblor y el letrero de combo son efectos de la interfaz. Se enteran por los eventos que dejó el turno, no comparando tableros." },
+        { "cuando": "Fit", "di": "Deshacer es Command con Memento: cada jugada guarda la foto de antes y de después, y deshacer devuelve la foto. No escribimos la operación inversa de cada jugada." },
+        { "cuando": "Fit", "di": "El motor no sabe si un juego permite deshacer. La fábrica de cada juego decide qué historial entrega: Fit sin límite y con rehacer, Merge una sola vez, Lines y Sort ninguno." },
+        { "cuando": "Fit, el reloj", "di": "El reloj entra por la interfaz Clock. En las pruebas ponemos un reloj de mentira y el tiempo no depende de la máquina." },
+        { "cuando": "Sort", "di": "Esto que salta es la cascada. Es la regla más propia del juego, por eso está en el dominio, en sort-rules.ts, y no en el componente que anima." },
+        { "cuando": "Sort", "di": "La regla le pregunta a la topología quiénes son los vecinos. Por eso la misma cascada funciona en hexágonos, cuadrados y triángulos." },
+        { "cuando": "Sort, la animación", "di": "La regla decide y deja los pasos anotados como eventos; SortStateMapper los traduce a una animación. Si cambiamos la animación, la regla no se entera." },
+        { "cuando": "Merge", "di": "La celda de Merge no es un número suelto: es un MergeTile que sabe si puede fundirse con otra. El genérico exige justo esa capacidad, IMergeable." },
+        { "cuando": "Merge", "di": "El azar usa semilla. La misma semilla y las mismas jugadas dan la misma partida, y eso permite probarla en los tests." },
+        { "cuando": "Partida guardada", "di": "No guardamos una foto del tablero: guardamos el sorteo inicial y las jugadas, y al continuar el motor las vuelve a jugar. Así vuelven también el puntaje y el historial de deshacer." }
+      ]
+    },
+    {
+      "id": "demo-conecta",
+      "titulo": "Lo que conecta todo",
+      "idea": "Lo transversal a los cuatro juegos: logros, cuenta, ranking, sincronización y ajustes.",
+      "puntos": [
+        {
+          "titulo": "Logros y estadísticas",
+          "mostrar": "El trofeo, arriba a la derecha del mapa.",
+          "pedir": "«Abra los logros».",
+          "ve": "Siete logros en dos letreros, En progreso y Completados, que juntan los cuatro juegos: líneas a la vez en Lines, 256 y 2048 en Merge, niveles ganados en Fit y Sort, y metas de Sort.",
+          "puente": "Ningún juego sabe que existen los logros. El turno deja eventos, el bus los reparte, un listener los cuenta con el caso de uso CountMoveEvent y ListAchievements los lee.",
+          "rutas": [["app", "app/achievements.tsx"], ["app", "src/infrastructure/registered-achievements.ts"], ["app", "src/adapters/achievement-counter-listener.ts"], ["app", "src/adapters/game-event-bus.ts"]],
+          "fichas": ["pat-observer"]
+        },
+        {
+          "titulo": "Cuenta: registro e inicio de sesión",
+          "mostrar": "El botón de cuenta en la portada.",
+          "pedir": "«Entre con una contraseña equivocada una sola vez».",
+          "ve": "El mensaje «El nombre de usuario o la contraseña no son correctos», en el idioma elegido. Sin cuenta se juega igual; la cuenta es para sincronizar y ver el ranking. La versión web no tiene cuentas.",
+          "puente": "El caso de uso Login habla con el puerto AccountGateway; ApiAccountGateway es el adaptador HTTP y el token se guarda en el almacenamiento seguro del teléfono.",
+          "rutas": [["app", "app/account.tsx"], ["app", "src/application/account/login.ts"], ["app", "src/adapters/api/api-account-gateway.ts"], ["app", "src/infrastructure/device-secret-store.ts"]],
+          "fichas": ["pat-singleton"]
+        },
+        {
+          "titulo": "Ranking global y ranking por nivel",
+          "mostrar": "«Clasificación» en el letrero de un mundo y el botón pequeño de un nivel ya ganado.",
+          "pedir": "«Abra la clasificación de un juego y después la de un nivel».",
+          "ve": "Posición, usuario y marca de cada jugador, en el orden que manda el backend. Sin sesión, pide iniciar sesión y trae el botón.",
+          "puente": "LeaderboardGateway con ApiLeaderboardGateway, y SessionAspect envuelve el caso de uso: sin sesión ni siquiera llega a llamar al backend.",
+          "rutas": [["app", "app/leaderboard/[gameId].tsx"], ["app", "src/application/ports/leaderboard-gateway.ts"], ["app", "src/adapters/api/api-leaderboard-gateway.ts"], ["app", "src/application/aspects/session-aspect.ts"]],
+          "fichas": ["aop-session-aspect", "aop-orden-aspectos"]
+        },
+        {
+          "titulo": "Sincronización del progreso",
+          "mostrar": "Terminar una partida con sesión y mirar el ranking.",
+          "pedir": "«Gane un nivel y abra su clasificación».",
+          "ve": "El resultado aparece primero en la pantalla y después viaja al servidor. Sin internet no se pierde: queda guardado en el teléfono y se envía más adelante.",
+          "puente": "SyncProgress lee el progreso local, lo manda por ProgressGateway y mezcla la respuesta quedándose con el mejor resultado.",
+          "rutas": [["app", "src/application/progress/sync-progress.ts"], ["app", "src/application/ports/progress-gateway.ts"], ["app", "src/adapters/api/api-progress-gateway.ts"]],
+          "fichas": ["capas-puerto-progreso", "fn-sync-api"]
+        },
+        {
+          "titulo": "Ajustes: sonido, idioma y menos movimiento",
+          "mostrar": "Silenciar, pasar a inglés y volver.",
+          "pedir": "«Cambie el idioma a inglés».",
+          "ve": "Toda la app cambia al momento. Hay un solo botón de sonido, que apaga música y efectos. Reducir movimiento es el ajuste del teléfono, no de la app: si está activo, no tiembla, no hay cortina ni confeti animado.",
+          "puente": "UpdateSettings guarda por SettingsStore y avisa al sonido por el puerto SoundSwitch; AudioManager es una sola instancia que crea la raíz de composición.",
+          "rutas": [["app", "src/application/settings/update-settings.ts"], ["app", "src/infrastructure/ui/settings-sign.tsx"], ["app", "src/infrastructure/sound/audio-manager.ts"], ["app", "src/infrastructure/reduced-motion.ts"]],
+          "fichas": ["pat-singleton"]
+        },
+        {
+          "titulo": "El backend detrás",
+          "mostrar": "En la laptop, las carpetas de hexablock-api.",
+          "pedir": "«Si quiere, le abro el backend: tiene las mismas capas».",
+          "ve": "src/domain, src/application, src/adapters y src/infrastructure. NestJS en el borde, PostgreSQL con Drizzle, y los mismos aspectos como decoradores propios.",
+          "puente": "PlayerProgress es el agregado; SyncProgressUseCase lo actualiza; AppModule envuelve cada caso de uso con LoggingAspect, a los protegidos con SessionAspect y a la edición de niveles además con AuthorizationAspect.",
+          "rutas": [["api", "src/domain/progress/player-progress.ts"], ["api", "src/application/progress/sync-progress.use-case.ts"], ["api", "src/infrastructure/app.module.ts"]],
+          "fichas": ["ddd-agregado-progreso", "aop-autorizacion-api"]
+        }
+      ],
+      "hilo": [
+        { "cuando": "Logros", "di": "Los logros son transversales: cuentan cosas de los cuatro juegos, y ningún juego tiene una línea que hable de logros." },
+        { "cuando": "Logros", "di": "Es Observer: el turno deja eventos, como LinesCleared o StackCleared, ApplyMove los entrega al puerto GameEventPublisher, y los que escuchan deciden qué significan." },
+        { "cuando": "Logros", "di": "El sonido escucha en el mismo bus. El dominio no conoce ni al sonido ni a los logros, así que podemos agregar otro oyente sin tocar ningún juego." },
+        { "cuando": "Cuenta", "di": "Jugar no exige cuenta. La cuenta agrega sincronizar y competir, y si el servidor está caído el juego sigue." },
+        { "cuando": "Cuenta", "di": "La app no habla con HTTP desde la pantalla: el caso de uso conoce un puerto con nombre de negocio, AccountGateway, y el adaptador sabe que detrás hay una API." },
+        { "cuando": "Ranking", "di": "Todos los casos de uso implementan la misma interfaz, UseCase de petición y respuesta. Por eso un aspecto envuelve a cualquiera sin conocerlo." },
+        { "cuando": "Ranking", "di": "El registro en la bitácora y la exigencia de sesión son aspectos, decoradores puestos en la raíz de composición. El caso de uso del ranking no tiene un if de sesión." },
+        { "cuando": "Ranking", "di": "La bitácora va por fuera de la sesión: así queda registrada también la llamada que se rechaza por no tener sesión." },
+        { "cuando": "Sincronización", "di": "Primero guardamos en el teléfono y después sincronizamos. La pantalla nunca espera a la red." },
+        { "cuando": "Sincronización", "di": "Si dos dispositivos traen resultados distintos, el agregado se queda con el mejor. Esa decisión está en el dominio, no en el controlador." },
+        { "cuando": "Ajustes", "di": "El idioma y el sonido se guardan por un puerto. Cambiar dónde se guardan es escribir otro adaptador o driver, sin tocar el caso de uso." },
+        { "cuando": "Ajustes", "di": "No usamos Singleton con static. La raíz de composición crea una sola sesión y un solo AudioManager y los inyecta, y en las pruebas entran dobles." },
+        { "cuando": "Backend", "di": "El backend está en NestJS con su propia arquitectura limpia. Nest inyecta en el borde, y el dominio y los casos de uso no lo importan." },
+        { "cuando": "Backend", "di": "Para los aspectos no usamos interceptores de Nest: son decoradores nuestros, como vimos en clase, y la capa de aplicación queda sin librerías." }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@
   'use strict';
 
   var TABS = [
-    { id: 'demo', label: 'Demo', file: 'demo', tone: 'var(--hb-tone-1)', prefixes: ['capas'],
+    { id: 'demo', label: 'Demo', file: 'demo', tone: 'var(--hb-tone-1)', prefixes: ['capas', 'demo-'],
       soon: 'La demo en tres bloques, con qué mostrar, qué pedirle al profesor y el hilo de explicación. Arriba, cómo justificamos la separación por capas.' },
     { id: 'mapa', label: 'Mapa', file: 'mapa', tone: 'var(--hb-tone-4)', prefixes: ['carpeta-', 'mapa-'],
       soon: 'El directorio de los dos repos por capas, con las convenciones de nombres y el modo práctica «¿Dónde está…?».' },
