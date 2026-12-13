@@ -2,7 +2,8 @@
    It never edits the page's code: it hooks to its DOM.
    - Spanish labels on the main controls (visible text only; ids and attributes stay).
    - A strip above the tool bar with «← Guía de defensa» and the «Completa · Defensa» switch.
-   - In «Defensa», the boxes that have a ficha take their layer color and the others dim.
+   - In «Defensa», the boxes that have a ficha take their layer color and a hex seal, and the others
+     dim. The side panel of a chosen class starts with its fichas.
      In «Completa», the page stays exactly as the team site's.
    - It reads ../data/fichas.json and ../data/escenarios.json. If they fail, the page works as before.
    Every class and id it adds starts with def-. */
@@ -91,6 +92,7 @@
     });
     document.documentElement.classList.toggle('def-defensa', state.mode === 'defensa');
     paint();
+    paintPanel();
   }
 
   // ------------------------------------------------------------ fichas --
@@ -127,6 +129,7 @@
       var has = on && Object.prototype.hasOwnProperty.call(ids, g.getAttribute('data-id'));
       g.classList.toggle('def-ficha', has);
       g.classList.toggle('def-dim', on && !has);
+      seal(g, has);
     });
     var note = $('#def-note');
     if (note) {
@@ -136,11 +139,89 @@
     }
   }
 
+  // A small hexagon on the top left corner of a box that has a ficha.
+  function seal(g, wanted) {
+    var old = g.querySelector('.def-seal');
+    if (!wanted) { if (old) old.parentNode.removeChild(old); return; }
+    if (old) return;
+    var hex = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    hex.setAttribute('class', 'def-seal');
+    hex.setAttribute('points', '9,0 4.5,7.8 -4.5,7.8 -9,0 -4.5,-7.8 4.5,-7.8');
+    hex.setAttribute('aria-hidden', 'true');
+    g.appendChild(hex);
+  }
+
+  // ------------------------------------------------------------- panel --
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // The file of the chosen class, taken from the panel's own link to GitHub.
+  function chosenFile() {
+    var a = $('#p-body a.src');
+    var m = a && /\/blob\/[^/]+\/([^#?]+)/.exec(a.getAttribute('href') || '');
+    return m ? m[1] : '';
+  }
+
+  function partOf(ficha, repo, file) {
+    var parts = ficha.fragmentos || [];
+    return parts.filter(function (p) { return p.repo === repo && p.ruta === file; })[0] || null;
+  }
+
+  function codeHtml(part) {
+    var keys = part.clave || [];
+    return '<pre class="def-code"><code>' + part.codigo.map(function (l) {
+      var key = l.n != null && keys.indexOf(l.n) !== -1;
+      return '<span class="def-ln' + (key ? ' def-key' : '') + '"><i>' + (l.n == null ? '' : esc(l.n)) + '</i>' + esc(l.c) + '</span>';
+    }).join('') + '</code></pre>';
+  }
+
+  function fichaHtml(ficha, repo, file, open) {
+    var part = partOf(ficha, repo, file) || (ficha.fragmentos || [])[0];
+    return '<details class="def-ficha-card"' + (open ? ' open' : '') + '>' +
+      '<summary>' + esc(ficha.titulo) + '</summary>' +
+      (part ? '<p class="def-path">' + esc(part.ruta) + '</p>' + codeHtml(part) : '') +
+      '<p class="def-why">' + esc(ficha.por_que) + '</p>' +
+      '<a class="def-open" href="../index.html#ficha-' + esc(ficha.id) + '">Abrir la ficha completa</a>' +
+      '</details>';
+  }
+
+  // The fichas of the chosen class go first in the panel. A ficha that shows the file of the class leads.
+  // The page rewrites #p-body on every choice, so this runs again after each one and does nothing
+  // when its section is already there.
+  function paintPanel() {
+    var body = $('#p-body');
+    if (!body) return;
+    var chosen = state.mode === 'defensa' ? $('#boxes .box.sel[data-id]') : null;
+    var repo = currentRepo();
+    var ids = chosen ? (state.conFicha[repo] || {})[chosen.getAttribute('data-id')] : null;
+    var key = ids ? repo + '-' + chosen.getAttribute('data-id') : '';
+    var old = $('.def-panel', body);
+    if (old && old.getAttribute('data-def-key') === key) return;
+    if (old) body.removeChild(old);
+    if (!ids) return;
+    var file = chosenFile();
+    var list = state.fichas.filter(function (f) { return ids.indexOf(f.id) !== -1; });
+    var rank = function (f) { return (partOf(f, repo, file) ? 0 : 2) + (f.tipo === 'funcion' ? 1 : 0); };
+    list.sort(function (a, b) { return rank(a) - rank(b) || a.orden - b.orden; });
+    if (!list.length) return;
+    var section = document.createElement('section');
+    section.className = 'def-panel';
+    section.setAttribute('data-def-key', key);
+    section.setAttribute('lang', 'es');
+    section.setAttribute('aria-label', 'Para la defensa');
+    section.innerHTML = '<p class="def-panel__label">Para la defensa · ' + (list.length === 1 ? '1 ficha' : list.length + ' fichas') + '</p>' +
+      list.map(function (f, i) { return fichaHtml(f, repo, file, i === 0); }).join('');
+    body.insertBefore(section, body.firstChild);
+  }
+
   var queued = false;
   function schedule() {
     if (queued) return;
     queued = true;
-    (window.requestAnimationFrame || setTimeout)(function () { queued = false; translate(); paint(); });
+    (window.requestAnimationFrame || setTimeout)(function () { queued = false; translate(); paint(); paintPanel(); });
   }
 
   // The page redraws the boxes when the repository, the scenario or the density changes,
@@ -150,6 +231,8 @@
     if (boxes) new MutationObserver(schedule).observe(boxes, { childList: true });
     var sc = $('#sc');
     if (sc) new MutationObserver(schedule).observe(sc, { childList: true });
+    var body = $('#p-body');
+    if (body) new MutationObserver(schedule).observe(body, { childList: true });
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['data-repo', 'data-ready', 'data-scenario'] });
   }
 
@@ -172,10 +255,11 @@
       state.escenarios = listOf(r[1], 'escenarios');
       state.conFicha = indexFichas(state.fichas);
       paint();
+      paintPanel();
     });
   }
 
-  window.HBDefensaExplorador = { state: state, paint: paint, setMode: setMode };
+  window.HBDefensaExplorador = { state: state, paint: paint, paintPanel: paintPanel, setMode: setMode };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

@@ -72,6 +72,38 @@ html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L
 html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L4 .bx { fill: var(--def-l4-wash); stroke: var(--def-l4); }
 html.def-defensa #cv.def-on:not(.has-sel):not(.has-hl):not(.has-sc) .box.def-dim { opacity: 0.32; }
 
+/* The hex seal of a box with a ficha. It does not take the pointer, so the box keeps its click. */
+.def-seal { fill: var(--def-sun); stroke: var(--def-sun-deep); stroke-width: 1.5; pointer-events: none; }
+
+/* ------------------------------------------------- ficha in the panel -- */
+.def-panel { margin: 8px 0 14px; padding-bottom: 12px; border-bottom: 3px solid var(--def-trim); }
+.def-panel__label { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.def-ficha-card {
+  margin: 0 0 8px; padding: 8px 10px;
+  border: 2px solid var(--def-sun-deep); border-radius: 12px;
+  background: var(--def-panel); color: var(--def-ink);
+}
+.def-ficha-card > summary { cursor: pointer; font-family: 'Young Serif', Georgia, serif; font-size: 14.5px; line-height: 1.3; }
+.def-ficha-card > summary:focus-visible, .def-open:focus-visible { outline: 3px solid var(--def-wood-dark); outline-offset: 2px; }
+.def-path { margin: 8px 0 4px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #6A5D57; overflow-wrap: anywhere; }
+.def-code {
+  margin: 0; padding: 8px 0; overflow-x: auto;
+  background: #2B2522; color: #F6F2EE; border-radius: 8px;
+  font: 11.5px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 2;
+}
+.def-code code { display: block; width: max-content; min-width: 100%; font: inherit; }
+.def-ln { display: grid; grid-template-columns: 4.2ch 1fr; column-gap: 10px; padding: 0 10px 0 4px; white-space: pre; }
+.def-ln > i { font-style: normal; text-align: right; color: #A9A6AD; user-select: none; }
+.def-ln.def-key { background: rgba(253, 194, 46, 0.18); box-shadow: inset 4px 0 0 var(--def-sun); }
+.def-ln.def-key > i { color: var(--def-sun); }
+.def-why { margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.def-open {
+  display: inline-block; padding: 4px 14px; border-radius: 999px;
+  background: var(--def-sun); color: var(--def-sun-ink); text-decoration: none;
+  font-family: 'Young Serif', Georgia, serif; font-size: 13px;
+}
+.def-open:hover { color: var(--def-sun-ink); }
+
 @media (prefers-reduced-motion: reduce) {
   .def-back, .def-mode__opt { transition: none; }
 }
