@@ -11,7 +11,7 @@
    "orden": 1,
    "grupo": "AOP",
    "tipo": "concepto",
-   "titulo": "¿Cuál es el punto de corte de sus aspectos? ¿Qué tienen en común todos los casos de uso?",
+   "titulo": "¿Cómo implementaron el AOP? ¿Qué tienen en común todos los casos de uso?",
    "repo": "app",
    "ruta": "src/application/use-case.ts",
    "lineas": [
@@ -174,39 +174,38 @@
      "repo": "app",
      "ruta": "src/application/use-case.ts",
      "n": 6,
-     "texto": ""
+     "texto": "El puerto genérico de entrada: todo caso de uso es un UseCase de su petición y su respuesta."
     },
     {
      "repo": "app",
      "ruta": "src/application/use-case.ts",
      "n": 7,
-     "texto": ""
+     "texto": "Un solo método, execute, que nunca lanza: devuelve un Result de éxito o de falla."
     },
     {
      "repo": "app",
      "ruta": "src/application/game/apply-move.ts",
      "n": 50,
-     "texto": ""
+     "texto": "ApplyMove, el caso de uso de jugar, implementa el mismo puerto con sus propios tipos."
     },
     {
      "repo": "app",
      "ruta": "src/application/game/apply-move.ts",
      "n": 58,
-     "texto": ""
+     "texto": "Su execute es el único punto de entrada; por aquí lo envuelven los aspectos."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Todos los casos de uso implementan la misma interfaz genérica de un solo método. Por eso un aspecto escrito una sola vez envuelve a cualquiera de ellos, sin conocer su tipo concreto: el aspecto es otro UseCase que guarda al de adentro.",
+   "alternativa": "Una interfaz por caso de uso, con métodos distintos (jugar, deshacer, sincronizar), obligaría a escribir un aspecto de bitácora por cada interfaz, o a usar una librería de AOP con proxies. Se descartó: es más código y esconde la cadena. El costo de la forma elegida es que un caso de uso no puede agregar un segundo método a su puerto.",
+   "concepto": "Seemann, cap. 10: interfaces de un solo método con un Parameter Object (la Request) y una interfaz común genérica, que corrige LSP porque nadie tiene que convertir tipos. Es el CommandService<TCommand> del pizarrón, con la mejora del curso: devuelve un Either (Result) en vez de void. Es el puerto de entrada de la arquitectura hexagonal.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Y por qué no usan los interceptores de NestJS o un decorador de TypeScript con @?",
+    "respuesta": "Porque AOP no requiere herramientas: con un Decorator sobre una interfaz común basta, y así el aspecto vive en la capa de aplicación y no depende de un framework. En la app no hay Nest, y en la API se usa la misma forma para que la frontera sea el caso de uso y no el controlador."
    },
    "clases": [
     "app-UseCase",
     "app-ApplyMove"
-   ],
-   "_pistas": "Interfaz genérica UseCase<TRequest,TResponse> con un solo método; cualquier caso de uso la implementa, y por eso una sola clase de aspecto envuelve a todos. execute nunca lanza: devuelve un Result."
+   ]
   },
   {
    "id": "aop-use-case-aspect",
@@ -498,52 +497,51 @@
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 11,
-     "texto": ""
+     "texto": "La base abstracta implementa el mismo puerto que envuelve: por eso es un Decorator."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 12,
-     "texto": ""
+     "texto": "Guarda el caso de uso de adentro (cardinalidad 1, como todo decorador)."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 16,
-     "texto": ""
+     "texto": "execute delega en around, el punto que cada aspecto concreto sobrescribe."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 18,
-     "texto": ""
+     "texto": "Cualquier excepción se convierte en un Result de falla con el código unexpected-failure."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 26,
-     "texto": ""
+     "texto": "around, por defecto, solo llama al de adentro; un aspecto lo sobrescribe y llama a super.around()."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 43,
-     "texto": ""
+     "texto": "wrapInAspects arma la cadena con reduceRight: el primero de la lista queda por fuera."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Cada aspecto repetía lo mismo: llamar al de adentro y no dejar escapar una excepción. Eso quedó una vez en la clase base, y cada aspecto solo escribe su preocupación en around(). Así ninguna excepción llega a la pantalla: siempre sale un Result.",
+   "alternativa": "Una interfaz de aspecto sin clase base dejaría el try/catch copiado en cada aspecto, y un olvido haría que una excepción llegara a la interfaz. Se eligió una clase abstracta porque aquí sí hay código común real, que es la condición del curso para usar una.",
+   "concepto": "Decorator: el decorador abstracto es un UseCase y tiene un UseCase (1), y cada concreto suma lo suyo y delega. Template Method en pequeño: execute es fijo y around es el paso que cambia. Clase abstracta solo con código común real.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué diferencia hay entre una excepción y un Result de falla aquí?",
+    "respuesta": "El Result de falla es el error esperado (sin sesión, jugada rechazada) y viaja como valor. La excepción es lo inesperado; el aspecto base la atrapa y la convierte en unexpected-failure, así la capa de afuera nunca recibe un throw."
    },
    "clases": [
     "app-UseCaseAspect",
     "app-UseCase",
     "app-Result"
-   ],
-   "_pistas": "Clase abstracta que implementa el mismo puerto que envuelve (decorador); el try/catch convierte cualquier excepción en un Result fallido; around es el punto de extensión (consejo around). wrapInAspects arma la cadena con reduceRight."
+   ]
   },
   {
    "id": "aop-logging-aspect",
@@ -551,7 +549,7 @@
    "orden": 3,
    "grupo": "AOP",
    "tipo": "concepto",
-   "titulo": "Muéstreme un aspecto concreto. ¿Qué registra el aspecto de bitácora y cuándo?",
+   "titulo": "Muéstrame un aspecto concreto. ¿Qué registra el aspecto de bitácora y cuándo?",
    "repo": "app",
    "ruta": "src/application/aspects/logging-aspect.ts",
    "lineas": [
@@ -775,39 +773,38 @@
      "repo": "app",
      "ruta": "src/application/aspects/logging-aspect.ts",
      "n": 18,
-     "texto": ""
+     "texto": "LoggingAspect extiende la base, así hereda el try/catch y la delegación."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/logging-aspect.ts",
      "n": 30,
-     "texto": ""
+     "texto": "Antes de llamar, lee la hora del reloj inyectado (puerto Clock, no la hora del sistema)."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/logging-aspect.ts",
      "n": 31,
-     "texto": ""
+     "texto": "Ejecuta el resto de la cadena con super.around(): el caso de uso y los aspectos de adentro."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/logging-aspect.ts",
      "n": 34,
-     "texto": ""
+     "texto": "Escribe una entrada al puerto Logger con el nombre, el éxito o la falla y la duración."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El enunciado pide registrar entrada, salida y duración de las operaciones. Un solo aspecto lo hace para todos los casos de uso, sin tocar ninguno. Si la bitácora falla, el resultado del caso de uso no cambia: ya se ejecutó.",
+   "alternativa": "Escribir el log dentro de cada caso de uso viola SRP y obliga a repetirlo en todos. Otra opción era un aspecto aparte para medir el tiempo; se descartó porque dejaría dos entradas de una misma llamada sin nada que las una.",
+   "concepto": "Aspecto como Decorator en la capa de aplicación (Seemann, cap. 10). DIP: escribe a un puerto Logger y lee un puerto Clock; la consola es un adaptador de la capa 4. Responsabilidad transversal.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué el reloj es opcional y no usan Date.now()?",
+    "respuesta": "Porque la hora es infraestructura: llega por un puerto, y en las pruebas se pasa un reloj falso para medir una duración exacta. Si no hay reloj, la entrada se escribe sin duración."
    },
    "clases": [
     "app-LoggingAspect",
     "app-UseCaseAspect"
-   ],
-   "_pistas": "Mide el tiempo con el reloj inyectado, llama al caso de uso con super.around y escribe una entrada de bitácora con el nombre, la duración y el éxito o fallo. No conoce el caso de uso concreto."
+   ]
   },
   {
    "id": "aop-session-aspect",
@@ -1015,40 +1012,39 @@
      "repo": "app",
      "ruta": "src/application/aspects/session-aspect.ts",
      "n": 40,
-     "texto": ""
+     "texto": "Sobrescribe around: hace algo antes y algo después de llamar al caso de uso."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/session-aspect.ts",
      "n": 43,
-     "texto": ""
+     "texto": "Antes: si la sesión es obligatoria y no hay, responde sign-in-required sin llamar al caso de uso."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/session-aspect.ts",
      "n": 45,
-     "texto": ""
+     "texto": "Si pasa el control, ejecuta el resto de la cadena."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/session-aspect.ts",
      "n": 46,
-     "texto": ""
+     "texto": "Después: si el backend respondió «sesión vencida», olvida la sesión guardada."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Varios casos de uso (ranking, sincronizar) necesitan sesión. El if de «¿hay sesión?» vivía repetido; ahora vive en un aspecto y cada caso de uso declara su necesidad (obligatoria u opcional) en la raíz de composición. La app no autoriza: el backend revisa el token, por eso el aspecto de la app es de sesión y no de autorización.",
+   "alternativa": "El if dentro de cada caso de uso, que es el ejemplo malo del pizarrón (el if del rol repetido). O un Autorizador con un atributo por caso de uso, que el curso también mostró como mala solución. Se descartaron por SRP y OCP.",
+   "concepto": "El Autorizador del pizarrón como Decorator: Logging(Autorizador(CancelarCita)). Aspecto en la frontera del caso de uso. Lee la sesión por el puerto SessionStore (DIP).",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué pasa si se llama al ranking sin haber iniciado sesión?",
+    "respuesta": "El aspecto corta antes: devuelve un Result de falla sign-in-required, el caso de uso nunca corre y no sale ninguna petición HTTP. La bitácora, que va por fuera, registra el rechazo."
    },
    "clases": [
     "app-SessionAspect",
     "app-UseCaseAspect",
     "app-SessionManager"
-   ],
-   "_pistas": "Antes: si la sesión es obligatoria y falta, responde sin llamar al caso de uso. Después: si la respuesta dice sesión vencida, olvida la sesión. Necesidad obligatoria u opcional por caso de uso."
+   ]
   },
   {
    "id": "aop-orden-aspectos",
@@ -1245,47 +1241,46 @@
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 728,
-     "texto": ""
+     "texto": "decorate es un método privado de CompositionRoot, en la capa 4: ahí se arma cada cadena."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 734,
-     "texto": ""
+     "texto": "La bitácora va primero en la lista, así queda por fuera de todos."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 735,
-     "texto": ""
+     "texto": "Los aspectos propios del caso de uso van después, por dentro, en el orden de la lista."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/leaderboard-use-cases.ts",
      "n": 17,
-     "texto": ""
+     "texto": "El ranking global se decora con su nombre para la bitácora…"
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/leaderboard-use-cases.ts",
      "n": 18,
-     "texto": ""
+     "texto": "…y con el aspecto de sesión obligatoria: queda Logging(Session(GetGlobalLeaderboard))."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El decorador más externo se ejecuta primero. La bitácora va por fuera para registrar también cada llamada que la sesión rechaza, como Logging(Autorizador(CancelarCita)) en el pizarrón. El cableado vive en la raíz de composición porque es el único lugar que conoce las clases concretas.",
+   "alternativa": "Al revés, Session(Logging(CasoDeUso)), un rechazo por falta de sesión no dejaría ninguna entrada en la bitácora. Y armar la cadena dentro de cada caso de uso haría que la capa 2 conociera los aspectos concretos y su orden.",
+   "concepto": "El orden de los decoradores sí importa (trampa del parcial 1); el externo corre primero y se justifica por el enunciado. Raíz de composición: el new de lo concreto va al arranque (DIP).",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Si agrego un aspecto de caché para el ranking, ¿dónde va?",
+    "respuesta": "En la lista de aspectos de ese caso de uso, por dentro de la bitácora, para que el log registre también lo que sale de la caché. Es una clase nueva en src/application/aspects/ y una línea en la raíz; los casos de uso no se tocan."
    },
    "clases": [
     "app-CompositionRoot",
     "app-Decorate",
     "app-LoggingAspect",
     "app-SessionAspect"
-   ],
-   "_pistas": "El ensamblaje ocurre en la raíz de composición (capa 4), en el método privado decorate. LoggingAspect va siempre por fuera, así registra también el rechazo por falta de sesión; los aspectos propios de cada caso de uso van por dentro."
+   ]
   },
   {
    "id": "aop-autorizacion-api",
@@ -1594,45 +1589,45 @@
      "repo": "api",
      "ruta": "src/application/aspects/authorization-aspect.ts",
      "n": 38,
-     "texto": ""
+     "texto": "Si el id del usuario no está en la lista de editores…"
     },
     {
      "repo": "api",
      "ruta": "src/application/aspects/authorization-aspect.ts",
      "n": 39,
-     "texto": ""
+     "texto": "…responde un error not-a-level-editor sin llamar al caso de uso (el controlador lo vuelve 403)."
     },
     {
      "repo": "api",
      "ruta": "src/infrastructure/app.module.ts",
      "n": 325,
-     "texto": ""
+     "texto": "Por fuera, la bitácora: registra también los intentos rechazados."
     },
     {
      "repo": "api",
      "ruta": "src/infrastructure/app.module.ts",
      "n": 326,
-     "texto": ""
+     "texto": "Luego la sesión: valida el token y convierte la petición en una con el usuario."
     },
     {
      "repo": "api",
      "ruta": "src/infrastructure/app.module.ts",
      "n": 327,
-     "texto": ""
+     "texto": "Por dentro, la autorización, justo antes del caso de uso UpdateLevelsUseCase."
     },
     {
      "repo": "api",
      "ruta": "src/infrastructure/app.module.ts",
      "n": 329,
-     "texto": ""
+     "texto": "La lista de editores sale de la configuración (LEVEL_EDITOR_IDS), no de un rol guardado."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Editar niveles es la única operación restringida. El profesor dijo que no iba a pedir un editor ni un administrador, así que no hay modelo de roles: hay una lista de ids en la configuración. La lista guarda ids y no nombres, porque un nombre lo puede registrar otra persona primero. La cadena es Logging(Session(Authorization(UpdateLevels))).",
+   "alternativa": "Un modelo de roles, con un rol guardado por usuario. Se descartó porque el profesor dijo que no lo iba a pedir: la lista de ids en la configuración basta y no agrega tablas ni pantallas.",
+   "concepto": "El Autorizador del pizarrón como Decorator, en la capa de aplicación. Orden: la sesión tiene que ir antes que la autorización, porque la autorización necesita saber quién es el usuario. El cableado es la raíz de composición de la API (AppModule).",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿El aspecto de sesión de la API es un Decorator puro?",
+    "respuesta": "No del todo: cambia el tipo de la petición (recibe el token y entrega el usuario), así que no se puede quitar sin cambiar el puerto. La bitácora y la autorización sí son decoradores puros."
    },
    "clases": [
     "api-AuthorizationAspect",
@@ -1640,8 +1635,7 @@
     "api-SessionAspect",
     "api-LoggingAspect",
     "api-UpdateLevelsUseCase"
-   ],
-   "_pistas": "Otro aspecto, solo en el caso de uso de editar niveles: compara el id del usuario con una lista de editores leída de la configuración. Sin roles. La cadena: bitácora, sesión, autorización, caso de uso."
+   ]
   },
   {
    "id": "gen-board",
@@ -1926,46 +1920,45 @@
      "repo": "app",
      "ruta": "src/domain/engine/board/board.ts",
      "n": 122,
-     "texto": ""
+     "texto": "Tres parámetros ortogonales: qué hay en la celda, cómo se nombra una casilla y por qué ejes se recorre."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board.ts",
      "n": 131,
-     "texto": ""
+     "texto": "El tablero guarda una topología y le pregunta a ella todo lo geométrico."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board.ts",
      "n": 275,
-     "texto": ""
+     "texto": "Una línea del tablero la calcula la topología: el tablero no sabe si es hexagonal."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/grid-topology.ts",
      "n": 11,
-     "texto": ""
+     "texto": "La cota de TAxis: un eje solo necesita saber compararse."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/grid-topology.ts",
      "n": 30,
-     "texto": ""
+     "texto": "La topología: vecinos, ejes, rotación y región, detrás de una sola interfaz."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El profesor pidió en clase celdas cuadradas y triangulares, y un HexBoard atado al hexágono no las permitía. Cada parámetro varía solo: Lines guarda colores, Merge fichas numeradas y Sort pilas (TCell); el hexágono, el cuadrado y el triángulo cambian la coordenada (TCoord) y los ejes (TAxis). El hexágono sigue siendo el juego del enunciado; las otras figuras corren con el mismo motor.",
+   "alternativa": "Un HexBoard con coordenadas fijas, como sugería el enunciado (sus nombres eran «orientativos»), o una clase de tablero por figura. Se descartó: cada figura nueva habría copiado el tablero y las reglas, y las reglas habrían escrito «6 direcciones» a mano.",
+   "concepto": "Genéricos con ortogonalidad: la T tiene sentido al variar, y aquí varían tres cosas independientes. Strategy: GridTopology es el algoritmo geométrico intercambiable. Iterator: line() es un generador perezoso.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué haría falta para un tablero 3D?",
+    "respuesta": "Un tipo de coordenada 3D, su eje y una topología que implemente GridTopology, más su familia de geometría. Board, el motor y las reglas no cambian, porque nunca escriben la geometría a mano."
    },
    "clases": [
     "app-Board",
     "app-GridTopology",
     "app-GridAxis"
-   ],
-   "_pistas": "TCell es el contenido de la celda, TCoord la coordenada y TAxis los ejes de la geometría. El tablero no sabe si es hexagonal: le pregunta a la topología. Un tablero cuadrado o 3D es otra topología, no otro tablero."
+   ]
   },
   {
    "id": "gen-game-engine",
@@ -2191,39 +2184,39 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 64,
-     "texto": ""
+     "texto": "El motor de una partida: cuatro parámetros, uno por cada cosa que cambia entre juegos."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 68,
-     "texto": ""
+     "texto": "TState tiene que ser un estado con tablero y saber clonarse como su propio tipo."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 86,
-     "texto": ""
+     "texto": "Las reglas llegan por el constructor, como interfaz (Strategy)."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 87,
-     "texto": ""
+     "texto": "La puntuación también llega como interfaz."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 410,
-     "texto": ""
+     "texto": "Gracias a la cota, clone() devuelve TState y la copia no necesita conversión."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Cada cota existe porque el motor usa lo que pide: BoardState le da el tablero y la foto del estado, y Cloneable<TState> le deja jugar el turno sobre una copia y guardar fotos para deshacer. Si el turno falla, el estado original queda intacto.",
+   "alternativa": "Un TState sin cotas obligaría a convertir tipos (as) dentro del motor, o un motor por juego. Las dos se descartaron: la conversión rompe LSP en silencio y un motor por juego copia el ciclo del turno cuatro veces.",
+   "concepto": "Restricciones de genéricos: una cota se pone solo si el código la usa. Cota recursiva (F-acotada) en Cloneable<TState>. DIP: el motor depende de IGameRules e IScoringPolicy y recibe lo concreto por el constructor.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué el historial y el temporizador son opcionales?",
+    "respuesta": "Porque la fábrica de cada juego decide: Lines y Sort no deshacen, Merge deshace uno y Fit deshace y rehace; solo Fit y Sort tienen reloj. El motor funciona con o sin ellos."
    },
    "clases": [
     "app-GameEngine",
@@ -2231,8 +2224,7 @@
     "app-Cloneable",
     "app-IGameRules",
     "app-IScoringPolicy"
-   ],
-   "_pistas": "TState debe ser un estado de tablero y saber clonarse (para deshacer y para jugar el turno sobre una copia). El motor recibe reglas y puntuación por constructor."
+   ]
   },
   {
    "id": "gen-game-rules",
@@ -2394,45 +2386,44 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 7,
-     "texto": ""
+     "texto": "SpaceOf<TState> es un tipo condicional que saca la coordenada de un estado…"
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 8,
-     "texto": ""
+     "texto": "…con infer: si el estado es un BoardState de alguna celda y alguna coordenada, devuelve la coordenada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 22,
-     "texto": ""
+     "texto": "Solo dos parámetros: la jugada y el estado. No hay TCell."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 24,
-     "texto": ""
+     "texto": "validMoves devuelve un Iterable: las jugadas se generan una por una, de forma perezosa."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 25,
-     "texto": ""
+     "texto": "playTurn es el turno completo; lo implementa la clase base con Template Method."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Ningún miembro de la interfaz usa la celda: la celda vive dentro de TState. Poner TCell sería un parámetro que nadie lee. Cuando un método necesita la coordenada, SpaceOf la deduce del estado, así la interfaz no carga parámetros de más.",
+   "alternativa": "IGameRules<TCell, TCoord, TMove, TState>, como sugería el enunciado. Se descartó porque dos de esos parámetros no los usa ningún miembro, y cada implementación tendría que repetirlos.",
+   "concepto": "La «guirnalda de Navidad» del curso: un parámetro de tipo que no varía nada o que nadie usa es decoración. Ortogonalidad: cada T tiene que tener sentido al variar. ISP aplicado a los tipos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué validMoves es un generador y no un arreglo?",
+    "respuesta": "Para preguntar «¿queda alguna jugada válida?» basta encontrar la primera; el generador se detiene ahí y no calcula todas. Es Iterator: se recorre sin exponer cómo se generan."
    },
    "clases": [
     "app-IGameRules",
     "app-BoardState"
-   ],
-   "_pistas": "Tipo condicional que deduce la coordenada a partir del estado; así la interfaz tiene dos parámetros y no cuatro. validMoves es un generador perezoso."
+   ]
   },
   {
    "id": "gen-variant-factory",
@@ -2652,28 +2643,27 @@
      "repo": "app",
      "ruta": "src/domain/engine/factory/variant-factory.ts",
      "n": 44,
-     "texto": ""
+     "texto": "La fábrica abstracta de un juego: crea toda la familia de objetos de ese juego."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/factory/variant-factory.ts",
      "n": 49,
-     "texto": ""
+     "texto": "TPiece toma por defecto la pieza hecha de celdas; solo los juegos que la cambian la nombran."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Cinco parámetros porque la familia que crea la fábrica tiene que encajar en tipos: las reglas, la puntuación, el tablero y el estado hablan de la misma celda, coordenada y jugada. Lines y Fit usan la pieza estándar; Merge la cambia por la ficha nueva y Sort por la pila de colores, por eso TPiece tiene valor por defecto.",
+   "alternativa": "Fábricas sin genéricos que devuelvan tipos base, y conversiones en el motor. O un parámetro TPiece obligatorio en las cuatro. Se descartaron: la primera pierde la comprobación del compilador y la segunda obliga a repetir el tipo en los juegos que no lo cambian.",
+   "concepto": "Abstract Factory: una fábrica por familia, con un método por producto. Genéricos con valor por defecto. isFor(gameId) deja que el registro empareje cada id con su fábrica sin un switch (OCP).",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué la fábrica está en el dominio y el renderizador no?",
+    "respuesta": "La fábrica solo crea objetos del dominio, así que vive en la carpeta de su juego, capa 1. El renderizador conoce React; vive en la capa 4 y lo elige el registro de juegos."
    },
    "clases": [
     "app-IVariantFactory",
     "app-IGameRules",
     "app-IScoringPolicy"
-   ],
-   "_pistas": "Una fábrica por juego crea reglas, puntuación y estado del mismo juego, con tipos que encajan entre sí; TPiece toma la pieza estándar salvo en el juego que la cambia."
+   ]
   },
   {
    "id": "gen-result",
@@ -2883,51 +2873,50 @@
      "repo": "app",
      "ruta": "src/application/result.ts",
      "n": 63,
-     "texto": ""
+     "texto": "Result<T, E> es un tipo suma: o es éxito con un valor, o es falla con un error."
     },
     {
      "repo": "app",
      "ruta": "src/application/result.ts",
      "n": 69,
-     "texto": ""
+     "texto": "success crea el éxito, congelado."
     },
     {
      "repo": "app",
      "ruta": "src/application/result.ts",
      "n": 72,
-     "texto": ""
+     "texto": "failure crea la falla; E es por defecto UseCaseError, con un código de una lista cerrada."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/result.ts",
      "n": 3,
-     "texto": ""
+     "texto": "En la API, el mismo tipo, con el error también genérico."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/result.ts",
      "n": 7,
-     "texto": ""
+     "texto": "ok: el éxito."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/result.ts",
      "n": 11,
-     "texto": ""
+     "texto": "err: la falla, por ejemplo {kind: 'invalid-levels'}."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Un caso de uso nunca deja salir una excepción hacia la pantalla ni hacia HTTP. El error esperado es parte de la respuesta y el compilador obliga a mirar result.ok antes de leer el valor. En la API, los value objects también devuelven Result al validarse: hay un solo mecanismo de falla.",
+   "alternativa": "Lanzar excepciones y atraparlas en el controlador. Se descartó porque una excepción no aparece en la firma: el que llama no sabe qué puede fallar, y una que se escapa rompe la pantalla.",
+   "concepto": "El Either<E, R> del curso: la mejora sobre Seemann es que execute devuelve un Either en vez de void. Genérico de dos parámetros ortogonales: el valor y el error.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Entonces nunca lanzan excepciones?",
+    "respuesta": "Sí, para lo que no debería pasar (un error de programación, un dato imposible). Esas las atrapa el aspecto base y las vuelve unexpected-failure. Lo que es parte del negocio, como una jugada rechazada, viaja como Result."
    },
    "clases": [
     "app-Result",
     "api-Result"
-   ],
-   "_pistas": "Tipo suma genérico (Either): éxito con valor o fallo con error. El compilador obliga a revisar el caso de fallo. En el backend el error también es genérico."
+   ]
   },
   {
    "id": "gen-mergeable",
@@ -3207,58 +3196,57 @@
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/mergeable.ts",
      "n": 9,
-     "texto": ""
+     "texto": "La interfaz de una celda que se puede fusionar con otra de su mismo tipo T."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/mergeable.ts",
      "n": 13,
-     "texto": ""
+     "texto": "canMergeWith: la regla de cuándo dos celdas se fusionan."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/mergeable.ts",
      "n": 15,
-     "texto": ""
+     "texto": "mergeWith: la celda que resulta de la fusión."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/merge-tile.ts",
      "n": 10,
-     "texto": ""
+     "texto": "MergeTile cumple el contrato consigo misma como T."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/merge-tile.ts",
      "n": 11,
-     "texto": ""
+     "texto": "El entero queda privado: nadie de afuera lo cambia ni lo lee."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/merge-tile.ts",
      "n": 13,
-     "texto": ""
+     "texto": "La fábrica exige una potencia de dos mayor o igual a 2; otro valor no puede existir."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-merge/merge-rules.ts",
      "n": 24,
-     "texto": ""
+     "texto": "Las reglas de Merge aceptan cualquier celda que cumpla IMergeable de sí misma."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El enunciado dice que la celda de Merge es un entero y, a la vez, que cumple una cota «fusionable». Un número primitivo no puede implementar una interfaz, así que la celda es una clase inmutable que envuelve el entero y guarda su regla: solo potencias de dos.",
+   "alternativa": "Usar number directo con funciones sueltas para fusionar. Se descartó: no se puede poner como cota, y la regla de la potencia de dos quedaría repetida o sin dueño.",
+   "concepto": "Restricción F-acotada (TCell extends IMergeable<TCell>): el tipo se restringe en función de sí mismo. Obsesión por los primitivos evitada: una clase que valida al crearse (of), inmutable y con equals.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué gana la restricción frente a una interfaz sin genérico?",
+    "respuesta": "Que mergeWith devuelve el mismo tipo T y no una celda genérica: las reglas reciben una MergeTile y devuelven una MergeTile, sin conversiones."
    },
    "clases": [
     "app-IMergeable",
     "app-MergeTile",
     "app-MergeRules"
-   ],
-   "_pistas": "Restricción F-acotada: una celda que sabe fundirse con otra de su mismo tipo. Las reglas de Merge aceptan cualquier celda que cumpla el contrato. La ficha guarda la regla de potencia de dos."
+   ]
   },
   {
    "id": "pat-template-method",
@@ -3266,7 +3254,7 @@
    "orden": 13,
    "grupo": "Patrones",
    "tipo": "concepto",
-   "titulo": "Muéstreme el Template Method. ¿Qué pasos son fijos y cuáles cambian por juego?",
+   "titulo": "Muéstrame el Template Method. ¿Qué pasos son fijos y cuáles cambian por juego?",
    "repo": "app",
    "ruta": "src/domain/engine/turn/rules.ts",
    "lineas": [
@@ -3448,58 +3436,57 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 38,
-     "texto": ""
+     "texto": "La clase base abstracta de las reglas de todos los juegos."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 39,
-     "texto": ""
+     "texto": "playTurn es el método plantilla: fija el orden del turno."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 40,
-     "texto": ""
+     "texto": "Paso 1: ¿la jugada es válida? Si no, se rechaza."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 41,
-     "texto": ""
+     "texto": "Paso 2: aplicar la jugada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 42,
-     "texto": ""
+     "texto": "Paso 3: resolver (limpiar líneas, fusionar, la cascada de Sort)."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 45,
-     "texto": ""
+     "texto": "Paso 4: evaluar si la partida sigue, se ganó o se perdió."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 70,
-     "texto": ""
+     "texto": "Los pasos son protected abstract: cada juego los implementa y nadie de afuera los llama sueltos."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El orden del turno es el mismo en los cuatro juegos: validar, aplicar, resolver, evaluar. Ese orden queda escrito una sola vez, y cada juego solo implementa los pasos. Ningún juego puede evaluar antes de resolver.",
+   "alternativa": "Primero el turno se armó por composición, con objetos de paso. Se cambió a la clase base abstracta porque es la forma con herencia que el curso espera para Template Method y porque aquí hay código común real (el orden).",
+   "concepto": "Template Method: método fijo en la clase base y pasos abstractos que cambian. Clase abstracta solo con código común real. Hollywood: la base llama a los pasos, no al revés.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Cuál es la diferencia con Strategy, si las reglas también son una Strategy?",
+    "respuesta": "Las dos conviven: el motor recibe IGameRules como Strategy (elige qué reglas usar), y dentro de las reglas BaseGameRules usa Template Method (fija el orden del turno). Strategy cambia el algoritmo entero; Template Method cambia solo los pasos."
    },
    "clases": [
     "app-BaseGameRules",
     "app-IGameRules",
     "app-SortRules"
-   ],
-   "_pistas": "El orden del turno es fijo en la clase base: validar, aplicar, resolver, evaluar. Cada juego implementa los pasos."
+   ]
   },
   {
    "id": "pat-strategy-decorator",
@@ -3700,39 +3687,39 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/scoring-policy.ts",
      "n": 10,
-     "texto": ""
+     "texto": "La Strategy: cada juego elige cómo puntuar implementando esta interfaz."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/scoring-decorator.ts",
      "n": 17,
-     "texto": ""
+     "texto": "El decorador abstracto es también una política de puntuación…"
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/scoring-decorator.ts",
      "n": 18,
-     "texto": ""
+     "texto": "…y tiene una adentro (cardinalidad 1): la envuelve."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-lines/combo-multiplier-decorator.ts",
      "n": 18,
-     "texto": ""
+     "texto": "El combo de Lines extiende el decorador: suma el bono al puntaje de adentro."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-lines/lines-factory.ts",
      "n": 125,
-     "texto": ""
+     "texto": "La fábrica de Lines compone las dos: el combo envuelve la puntuación base."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Cada juego puntúa distinto: eso es elegir un algoritmo, Strategy. El combo de Lines es un bono que se acumula sobre el puntaje base, sin cambiarlo: eso es apilar, Decorator. Una variación del jurado de «otra política de puntuación» es una clase nueva o un bono nuevo, sin tocar el motor.",
+   "alternativa": "Meter el combo dentro de LinesScoring con un if. Se descartó: cada bono nuevo editaría la misma clase (OCP), y no se podrían combinar bonos.",
+   "concepto": "Strategy contra Decorator: ¿las opciones se acumulan o se elige una? Si se elige una, Strategy; si se apilan, Decorator. Decorator ≈ Composite con cardinalidad 1. El orden de los decoradores importa.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Quién elige la estrategia de puntuación?",
+    "respuesta": "La fábrica de cada juego, en createScoring(). El motor solo recibe una IScoringPolicy y no sabe si está decorada."
    },
    "clases": [
     "app-IScoringPolicy",
@@ -3740,8 +3727,7 @@
     "app-ComboMultiplierDecorator",
     "app-LinesScoring",
     "app-LinesFactory"
-   ],
-   "_pistas": "Strategy: cada juego elige cómo puntuar. Decorator: envuelve una puntuación y le suma comportamiento (multiplicador de combo) sin tocarla. La fábrica de Lines los compone."
+   ]
   },
   {
    "id": "pat-abstract-factory",
@@ -4094,59 +4080,58 @@
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
      "n": 38,
-     "texto": ""
+     "texto": "La fábrica de Sort implementa la fábrica abstracta con los tipos de Sort."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
      "n": 58,
-     "texto": ""
+     "texto": "Crea las reglas de Sort…"
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
      "n": 70,
-     "texto": ""
+     "texto": "…la puntuación de Sort…"
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-factory.ts",
      "n": 88,
-     "texto": ""
+     "texto": "…y el tablero, con un Builder, para la geometría que recibió."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/geometry-factory.ts",
      "n": 14,
-     "texto": ""
+     "texto": "La segunda fábrica abstracta: la de geometría."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/hex-geometry.ts",
      "n": 22,
-     "texto": ""
+     "texto": "La familia hexagonal: coordenadas, topología y formas de pieza que encajan entre sí."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/hex-geometry.ts",
      "n": 40,
-     "texto": ""
+     "texto": "Crea la topología del hexágono."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Las reglas, la puntuación, el tablero y el estado de un juego tienen que ser del mismo juego: mezclar las reglas de Sort con el estado de Merge no compila. Lo mismo con la geometría: una coordenada hexagonal con una topología cuadrada no sirve. Cada fábrica garantiza una familia que combina.",
+   "alternativa": "Un Factory Method por producto (una fábrica de reglas, otra de puntuación) dejaría que alguien combine piezas de juegos distintos. Un switch por juego en el motor rompería OCP. La API, en cambio, no tiene Abstract Factory: su única fábrica crea un solo producto, y ahí basta Factory Method.",
+   "concepto": "Abstract Factory contra Factory Method: ¿un producto o una familia de productos que deben combinar? Aquí son familias. El patrón decide dónde vive el new.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Si agrego un quinto juego, ¿qué fábrica escribo?",
+    "respuesta": "Una clase nueva que implemente IVariantFactory en la carpeta del juego, con su isFor, y una entrada en registeredGames(). Las otras fábricas y el motor no cambian."
    },
    "clases": [
     "app-SortFactory",
     "app-IVariantFactory",
     "app-GeometryFactory",
     "app-HexGeometry"
-   ],
-   "_pistas": "Dos fábricas abstractas: la de variante (reglas, puntuación, estado de un mismo juego) y la de geometría (topología y forma de una misma geometría). Productos de una familia que deben combinarse."
+   ]
   },
   {
    "id": "pat-state",
@@ -4396,39 +4381,39 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-phase.ts",
      "n": 7,
-     "texto": ""
+     "texto": "La interfaz de las fases de una partida: jugando, resolviendo, en pausa, terminada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-phase.ts",
      "n": 8,
-     "texto": ""
+     "texto": "Cada fase responde distinto al mismo mensaje."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-phase.ts",
      "n": 67,
-     "texto": ""
+     "texto": "Una fase que no acepta jugadas lanza al empezar un turno; el motor deja el estado como estaba."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-phase.ts",
      "n": 101,
-     "texto": ""
+     "texto": "La pausa es una fase que rechaza jugadas."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-phase.ts",
      "n": 113,
-     "texto": ""
+     "texto": "Al reanudar, la pausa devuelve la fase de juego: el cambio lo decide la fase."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Lo que la partida acepta depende de su fase, y la partida pasa sola de una fase a otra: al pausar, al terminar un turno, al ganar. Cada fase decide qué acepta y cuál sigue, y el motor no tiene un if por estado. Las clases se llaman «fase» porque TState ya es el estado del juego.",
+   "alternativa": "Un enum de estado y un switch en cada método del motor. Se descartó por OCP: una fase nueva editaría todos los switch. Tampoco hay un estado de «menú»: el menú es navegación de la capa de presentación, no comportamiento del dominio.",
+   "concepto": "State contra Strategy: ¿quién decide el cambio? Aquí el objeto pasa solo de una fase a otra, así que es State. Las fases implementan una interfaz, no son subclases del motor. «Estados que solo se muestran no son State».",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué ve el jugador si juega en pausa?",
+    "respuesta": "Nada cambia: la fase de pausa rechaza el turno, el motor deja el tablero, el puntaje y la fase como estaban, y ApplyMove devuelve un Result de falla."
    },
    "clases": [
     "app-GamePhase",
@@ -4437,8 +4422,7 @@
     "app-PausedPhase",
     "app-GameOverPhase",
     "app-GameEngine"
-   ],
-   "_pistas": "El ciclo de vida de la partida es un objeto de fase: en juego, en pausa, terminada. Cada fase decide qué acepta; la pausa rechaza la jugada sin un if en el motor. El menú no es un estado del dominio."
+   ]
   },
   {
    "id": "pat-command-memento",
@@ -4880,45 +4864,45 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/move-command.ts",
      "n": 27,
-     "texto": ""
+     "texto": "Cada jugada aceptada es un comando que se puede deshacer."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/move-command.ts",
      "n": 41,
-     "texto": ""
+     "texto": "Deshacer restaura la foto de antes; rehacer, la de después."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/history/move-history.ts",
      "n": 10,
-     "texto": ""
+     "texto": "El historial guarda los comandos: es el cuidador del Memento."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/history/move-history.ts",
      "n": 17,
-     "texto": ""
+     "texto": "El comando nuevo va al final; si hay límite, se descarta el más viejo."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/history/move-history.ts",
      "n": 32,
-     "texto": ""
+     "texto": "El comando sale del historial solo después de que el motor restauró el estado."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board-state.ts",
      "n": 25,
-     "texto": ""
+     "texto": "La foto del estado (el memento): inmutable, con el tablero y el puntaje."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Deshacer tiene que devolver exactamente el estado anterior, incluida la pieza que tocaba. El comando guarda la foto de antes y la de después; el motor es el originador, la foto el memento y el historial el cuidador. Cada juego decide su historial: Fit deshace y rehace, Merge deshace uno, Lines y Sort no deshacen.",
+   "alternativa": "Guardar la jugada inversa (deshacer calculando al revés). Se descartó: en Sort o en Merge la cascada y la ficha al azar no se invierten fácil, y la foto siempre funciona.",
+   "concepto": "Command: la jugada como objeto con execute, undo y redo. Memento: guardar y restaurar el estado sin exponer su interior. Rehacer es RedoableHistory, que extiende MoveHistory y guarda además los comandos deshechos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Deshacer cuenta como jugada en Fit?",
+    "respuesta": "No. Deshacer no es una jugada: devuelve la cuenta de jugadas que había antes, porque la foto la guarda."
    },
    "clases": [
     "app-MoveCommand",
@@ -4926,8 +4910,7 @@
     "app-RedoableHistory",
     "app-BoardSnapshot",
     "app-GameEngine"
-   ],
-   "_pistas": "Cada jugada aceptada es un comando que guarda la foto del estado anterior (memento). Deshacer saca el comando del historial y restaura la foto. Rehacer es otro historial que decora al primero."
+   ]
   },
   {
    "id": "pat-builder",
@@ -5300,64 +5283,63 @@
      "repo": "app",
      "ruta": "src/domain/engine/board/board-builder.ts",
      "n": 14,
-     "texto": ""
+     "texto": "El Builder del tablero: arma la forma por pasos."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board-builder.ts",
      "n": 21,
-     "texto": ""
+     "texto": "Cada paso devuelve el mismo builder, para encadenar."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board-builder.ts",
      "n": 31,
-     "texto": ""
+     "texto": "Solo build() devuelve el producto."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/board/board-builder.ts",
      "n": 33,
-     "texto": ""
+     "texto": "build valida al final: sin región ni figura no hay tablero."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
      "n": 30,
-     "texto": ""
+     "texto": "El Builder de los niveles de Sort, que implementa la interfaz común de los builders de nivel."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
      "n": 71,
-     "texto": ""
+     "texto": "Otro paso que devuelve this."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
      "n": 75,
-     "texto": ""
+     "texto": "build arma el nivel con todas sus partes…"
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
      "n": 84,
-     "texto": ""
+     "texto": "…y falla si falta alguna."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Un tablero y un nivel son estructuras hechas de partes (región o figura; topología, meta, fuente de piezas, estrellas) que se arman en orden y se validan al final. Un registro plano de campos no lleva Builder: usa su constructor. LevelDefinition, que lee el JSON del nivel, hace de Director: conoce el plano y le da los pasos al builder de cada juego.",
+   "alternativa": "Un constructor con todos los datos del nivel. Se descartó para estas dos piezas porque las partes llegan en pasos desde el JSON y el mismo plano arma niveles de juegos distintos. Para objetos simples se dejó el constructor.",
+   "concepto": "Builder: armar una estructura compleja por partes y en orden; pasos que devuelven this y un construir() que devuelve el producto. Nunca por «muchos campos». La cadena del Builder no viola la Ley de Demeter. En DDD, el Builder del tablero es la fábrica del dominio.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Builder o Abstract Factory? Las dos crean cosas.",
+    "respuesta": "Abstract Factory decide qué piezas de una familia se crean; Builder decide cómo se arma una estructura. La fábrica de Sort usa un BoardBuilder para armar su tablero: las dos conviven."
    },
    "clases": [
     "app-BoardBuilder",
     "app-SortLevelBuilder",
     "app-ILevelBuilder"
-   ],
-   "_pistas": "Solo para objetos hechos de partes que se arman paso a paso y se validan al final (build). Los objetos simples usan constructor."
+   ]
   },
   {
    "id": "pat-composite",
@@ -5637,40 +5619,39 @@
      "repo": "app",
      "ruta": "src/domain/engine/geometry/shape-node.ts",
      "n": 9,
-     "texto": ""
+     "texto": "El componente: cualquier forma sabe dar sus celdas, su área, rotarse y moverse."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/shape-node.ts",
      "n": 17,
-     "texto": ""
+     "texto": "La hoja: una sola celda."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/shape-node.ts",
      "n": 40,
-     "texto": ""
+     "texto": "El compuesto: un grupo de formas, que también es una forma."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/geometry/shape-node.ts",
      "n": 49,
-     "texto": ""
+     "texto": "Sus celdas son las de sus hijos: delega el mismo mensaje en cada uno."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Una pieza de Lines o una figura de Fit es una celda o un grupo de formas, y el motor la rota y la mueve sin preguntar cuál es. Solo las formas tienen estructura de árbol. Las estrellas y los logros son datos, y por eso no llevan Composite.",
+   "alternativa": "Una pieza como arreglo plano de coordenadas, con funciones sueltas para rotar. Funcionaría para piezas simples, pero no trata igual a la pieza y a la figura armada con piezas. Se descartaron también un Composite de condiciones de fin y otro de estrellas: ninguna fuente los pedía.",
+   "concepto": "Composite: tratar igual a la parte y al todo; el compuesto es un componente y tiene muchos (*). Delegación recursiva. Composite contra Decorator: la cardinalidad (* contra 1).",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Cuál es el valor propio del compuesto?",
+    "respuesta": "Aquí un grupo no tiene celdas propias: sus celdas son la unión de las de sus hijos, y la hoja (CellNode) es la que aporta una celda. El área sí la calcula el grupo a partir de sus hijos."
    },
    "clases": [
     "app-ShapeNode",
     "app-CellNode",
     "app-ShapeGroup"
-   ],
-   "_pistas": "Una forma es una celda o un grupo de formas; el cliente pregunta por las celdas sin saber cuál es. Solo las formas tienen estructura de árbol; las estrellas y los logros son datos."
+   ]
   },
   {
    "id": "pat-observer",
@@ -5930,39 +5911,39 @@
      "repo": "app",
      "ruta": "src/application/ports/game-event-publisher.ts",
      "n": 6,
-     "texto": ""
+     "texto": "El puerto de salida para publicar eventos, en la capa de aplicación."
     },
     {
      "repo": "app",
      "ruta": "src/adapters/game-event-bus.ts",
      "n": 14,
-     "texto": ""
+     "texto": "El bus (capa 3) implementa el puerto y guarda la lista de suscriptores."
     },
     {
      "repo": "app",
      "ruta": "src/adapters/game-event-bus.ts",
      "n": 19,
-     "texto": ""
+     "texto": "suscribir devuelve la operación para desuscribirse."
     },
     {
      "repo": "app",
      "ruta": "src/adapters/game-event-bus.ts",
      "n": 27,
-     "texto": ""
+     "texto": "publicar avisa a cada suscriptor; si uno falla, sigue con los demás y avisa al final."
     },
     {
      "repo": "app",
      "ruta": "src/application/game/apply-move.ts",
      "n": 99,
-     "texto": ""
+     "texto": "ApplyMove publica cada evento del turno por el puerto, después de jugar."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El motor solo registra lo que pasó (una línea limpia, una fusión). El caso de uso publica esos eventos por un puerto, y el bus los reparte: al audio y al contador de logros. El dominio no conoce el sonido, y un suscriptor nuevo no toca el juego. Si un suscriptor falla, la jugada ya quedó aceptada y la respuesta no cambia.",
+   "alternativa": "Que el motor llame al audio directamente. Se descartó: el dominio dependería de la capa 4 (regla de dependencia rota). Tampoco es un Mediator: el bus no coordina clases que se llamen entre sí, solo avisa.",
+   "concepto": "Observer: el sujeto avisa a todos sus suscritos cuando algo cambia (suscribir, desuscribir, notificar). Observer contra State: el bus solo avisa, no cambia su comportamiento. Puerto de salida y adaptador.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué los eventos los publica el caso de uso y no el motor?",
+    "respuesta": "Porque publicar es hablar con afuera, y el motor está en la capa 1. El motor guarda los eventos y el caso de uso, que orquesta, los entrega por el puerto GameEventPublisher."
    },
    "clases": [
     "app-GameEventPublisher",
@@ -5970,8 +5951,7 @@
     "app-GameEvent",
     "app-ApplyMove",
     "app-AudioManager"
-   ],
-   "_pistas": "El motor guarda eventos; el caso de uso los publica por un puerto; el bus (capa 3) los reparte a los suscriptores, como el audio. Un suscriptor que falla no cambia la respuesta de la jugada."
+   ]
   },
   {
    "id": "pat-singleton",
@@ -6091,40 +6071,39 @@
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 257,
-     "texto": ""
+     "texto": "Un solo bus de eventos para toda la app, creado en la raíz."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 260,
-     "texto": ""
+     "texto": "Una sola SessionManager, si el teléfono tiene almacén seguro."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 277,
-     "texto": ""
+     "texto": "Un solo AudioManager, si hay sonidos."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 278,
-     "texto": ""
+     "texto": "El audio se suscribe al bus: así escucha los eventos de todos los juegos."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El enunciado dice «Singleton (o inyección de dependencias con alcance único)». La raíz de composición crea una sola instancia y la pasa a quien la necesita. Ninguna clase tiene un instance() estático, así que una prueba puede pasar su propia sesión o su propio audio.",
+   "alternativa": "El Singleton clásico con constructor privado y static instance(). El primer borrador lo tenía; se cambió porque es estado global escondido: cualquiera lo puede llamar y las pruebas no lo pueden reemplazar. En la API, Nest da el mismo alcance único a AppModule.",
+   "concepto": "Singleton por inyección con alcance único. DIP: las clases reciben la sesión por el puerto, no la buscan. La raíz de composición es el único lugar que hace new de lo concreto.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Pero las fases del juego tienen un static instance. ¿Eso no es Singleton?",
+    "respuesta": "Las fases no guardan estado: son valores constantes de un conjunto cerrado, como los valores de un enum, y nadie necesita reemplazarlas en una prueba. La sesión y el audio sí tienen estado y hablan con el teléfono; por eso esos van por inyección."
    },
    "clases": [
     "app-SessionManager",
     "app-AudioManager",
     "app-CompositionRoot"
-   ],
-   "_pistas": "No hay Singleton clásico con instancia estática: la raíz de composición crea una sola instancia y la inyecta a quien la necesita (alcance único). Se puede probar con dobles."
+   ]
   },
   {
    "id": "capas-registro-juegos",
@@ -6494,53 +6473,52 @@
      "repo": "app",
      "ruta": "src/infrastructure/registered-games.ts",
      "n": 243,
-     "texto": ""
+     "texto": "Cada juego entra a la lista con registered(…): id, fábrica, pantalla, color de mundo, tipo y partes."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/registered-games.ts",
      "n": 245,
-     "texto": ""
+     "texto": "Aquí se nombra la fábrica concreta. Fuera de la carpeta de cada juego, es el único archivo que lo hace."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/registered-games.ts",
      "n": 274,
-     "texto": ""
+     "texto": "Merge, la última entrada. Un quinto juego es una entrada más en esta lista."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/game-registry.ts",
      "n": 131,
-     "texto": ""
+     "texto": "registered comprueba que la fábrica construye el juego de ese id (isFor); si no, falla al arrancar."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/game-registry.ts",
      "n": 156,
-     "texto": ""
+     "texto": "El registro rechaza dos juegos con el mismo id."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/game-registry.ts",
      "n": 170,
-     "texto": ""
+     "texto": "gameOf: la app pide un juego por su id; nadie pregunta «¿qué juego es?»."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El motor nunca pregunta qué juego es, pero alguien tiene que emparejar cada GameId con su fábrica, su pantalla, su color de mundo y su tipo. Eso es configuración, así que vive en la capa 4, junto a la raíz de composición. Es la única lista que se edita al agregar un juego, junto con los textos en español e inglés. Los errores (un id repetido, una fábrica de otro juego) hacen fallar el arranque, no la partida.",
+   "alternativa": "Un switch por GameId en la raíz o en la pantalla de juego, o un GameId como lista cerrada de los cuatro juegos. Se descartó: cada juego nuevo editaría el switch y el tipo (OCP), y el motor sabría cuántos juegos hay.",
+   "concepto": "OCP: abierto a un juego nuevo, cerrado a modificar el motor y los casos de uso. DIP: la capa 4 conoce lo concreto y el resto solo interfaces. Es la prueba de extensibilidad que anuncia el enunciado para la defensa.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué no cambia al agregar el quinto juego?",
+    "respuesta": "Todo src/domain/engine/, las otras cuatro variantes, todo src/application/ (casos de uso, puertos y aspectos), los presentadores, CompositionRoot y GameRegistry. Sus pruebas tampoco cambian."
    },
    "clases": [
     "app-GameRegistry",
     "app-RegisteredGame",
     "app-CompositionRoot",
     "app-IVariantFactory"
-   ],
-   "_pistas": "Una lista de juegos registrados en la capa 4; cada entrada junta el id, la fábrica, el codec y el renderizador. El registro valida al arrancar: id repetido o fábrica que no es del juego hacen fallar el arranque. Un juego nuevo es una carpeta de variante más una entrada aquí; el motor no cambia."
+   ]
   },
   {
    "id": "capas-raiz-composicion",
@@ -6808,52 +6786,51 @@
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 243,
-     "texto": ""
+     "texto": "El constructor de la raíz recibe los drivers del teléfono (reloj, bitácora, almacén…)."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 251,
-     "texto": ""
+     "texto": "Un registro de juegos por figura: hexágono, cuadrado y triángulo."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 257,
-     "texto": ""
+     "texto": "El bus de eventos concreto."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 260,
-     "texto": ""
+     "texto": "La sesión concreta."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 264,
-     "texto": ""
+     "texto": "El repositorio local de progreso, sobre el almacén del dispositivo."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 277,
-     "texto": ""
+     "texto": "El audio concreto."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Un solo lugar, en la capa 4, conoce las clases concretas y las conecta; el resto del código solo conoce interfaces. Vive en src/infrastructure y no en app/ porque Expo Router trata cada archivo de app/ como una ruta, y porque una prueba puede correr la raíz sin pantalla. app/_layout solo la llama.",
+   "alternativa": "Hacer new en cada pantalla, que rompería DIP: la pantalla conocería los adaptadores. O un contenedor de inyección, como el de Nest en la API. En la app no hay contenedor: la raíz a mano deja ver todo el cableado en un archivo, y una prueba la corre sin pantalla.",
+   "concepto": "Raíz de composición: el new de lo concreto va al arranque (DIP). La regla de dependencia: la capa 4 puede conocer todo, nadie la conoce a ella. En la API cumple ese papel AppModule.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Cómo cambio un adaptador, por ejemplo el almacén del teléfono?",
+    "respuesta": "Escribo el driver nuevo en la capa 4 y cambio una línea en la raíz. Los repositorios y los casos de uso no se enteran."
    },
    "clases": [
     "app-CompositionRoot",
     "app-SessionManager",
     "app-AudioManager"
-   ],
-   "_pistas": "Un solo lugar, en la capa 4, conoce las clases concretas y las conecta; el resto del código solo conoce interfaces. Es la inversión de dependencias hecha a mano, sin contenedor."
+   ]
   },
   {
    "id": "capas-puerto-progreso",
@@ -6861,7 +6838,7 @@
    "orden": 24,
    "grupo": "Capas y DIP",
    "tipo": "concepto",
-   "titulo": "Muéstreme un puerto y sus adaptadores, en la app y en el backend.",
+   "titulo": "Muéstrame un puerto y sus adaptadores, en la app y en el backend.",
    "repo": "app",
    "ruta": "src/application/ports/progress-repository.ts",
    "lineas": [
@@ -7152,41 +7129,40 @@
      "repo": "app",
      "ruta": "src/application/ports/progress-repository.ts",
      "n": 12,
-     "texto": ""
+     "texto": "El puerto de la app, en la capa de aplicación: habla de dueño, juego y progreso."
     },
     {
      "repo": "api",
      "ruta": "src/application/ports/progress-repository.ts",
      "n": 13,
-     "texto": ""
+     "texto": "El puerto de la API: busca y cambia el agregado entero. No nombra tablas ni librerías."
     },
     {
      "repo": "api",
      "ruta": "src/adapters/persistence/drizzle-progress-repository.ts",
      "n": 20,
-     "texto": ""
+     "texto": "El adaptador de Postgres con Drizzle implementa el puerto en la capa 3."
     },
     {
      "repo": "api",
      "ruta": "src/adapters/persistence/drizzle-progress-repository.ts",
      "n": 59,
-     "texto": ""
+     "texto": "Un candado de Postgres por usuario y juego: dos sincronizaciones de la misma clave se esperan."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El caso de uso necesita guardar y leer progreso, no saber dónde. El puerto lo dice con palabras del juego y vive en la capa de aplicación; el adaptador conoce la tecnología. En la app lo implementa LocalProgressRepository sobre el almacén del teléfono, y el backend se alcanza por otro puerto, ProgressGateway, con su adaptador HTTP. Cambiar Postgres por MongoDB es escribir otro adaptador.",
+   "alternativa": "Que el caso de uso use Drizzle o AsyncStorage directo. Se descartó por DIP: cambiar de base obligaría a editar los casos de uso, y las pruebas necesitarían una base real.",
+   "concepto": "Puerto de salida y adaptador: el puerto es el enchufe, el adaptador el aparato. Sin acoplamiento estructural: los nombres del puerto no llevan tecnología (find y update, no ejecutarQuery). Un repositorio por agregado.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué el puerto está en la capa de aplicación y no en el dominio?",
+    "respuesta": "Porque en este sistema solo los casos de uso cargan y guardan; el dominio nunca llama a un repositorio. Se decidió con la clase del 30/10: un caso de uso depende solo de puertos de su propia capa. En las 6 franjas, es la franja de puertos de salida."
    },
    "clases": [
     "app-ProgressRepository",
     "app-LocalProgressRepository",
     "api-ProgressRepository",
     "api-DrizzleProgressRepository"
-   ],
-   "_pistas": "El puerto está en la capa de aplicación y habla el idioma del juego; el adaptador está en la capa 3 y conoce el almacenamiento (el dispositivo o Postgres con Drizzle). El caso de uso no sabe cuál recibe."
+   ]
   },
   {
    "id": "capas-almacen-clave-valor",
@@ -7465,40 +7441,39 @@
      "repo": "app",
      "ruta": "src/adapters/key-value-store.ts",
      "n": 6,
-     "texto": ""
+     "texto": "Una interfaz chica de clave y valor, en la capa 3: get, set y remove."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/device-key-value-store.ts",
      "n": 1,
-     "texto": ""
+     "texto": "El único archivo que importa la librería del teléfono está en la capa 4."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/device-key-value-store.ts",
      "n": 10,
-     "texto": ""
+     "texto": "El driver del dispositivo implementa la interfaz con AsyncStorage."
     },
     {
      "repo": "app",
      "ruta": "test/support/adapters/in-memory-key-value-store.ts",
      "n": 6,
-     "texto": ""
+     "texto": "En las pruebas, un doble en memoria implementa la misma interfaz."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Los repositorios locales (progreso, ajustes, partida guardada) son adaptadores de capa 3 y no importan paquetes: dependen de KeyValueStore. El paquete AsyncStorage solo aparece en el driver de capa 4. Si cambia el almacenamiento, se escribe otro driver y se cambia una línea en la raíz. En la web, AsyncStorage usa localStorage, así que no hace falta otro.",
+   "alternativa": "Que cada repositorio local importe AsyncStorage. Se descartó: la regla «los adaptadores nunca importan infraestructura» lo prohíbe, y las pruebas de los repositorios dependerían del teléfono.",
+   "concepto": "Adaptador contra driver: las dos capas azules de la cebolla, con dos tonos. La regla de dependencia, comprobada por pnpm arch. Dobles solo de puertos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué pruebas cambian si cambia el almacén?",
+    "respuesta": "Ninguna: los repositorios ya se prueban sobre InMemoryKeyValueStore. Solo el driver nuevo es código nuevo."
    },
    "clases": [
     "app-KeyValueStore",
     "app-DeviceKeyValueStore",
     "app-LocalProgressRepository"
-   ],
-   "_pistas": "La librería del dispositivo solo aparece en la capa 4. Los adaptadores de capa 3 dependen de una interfaz pequeña de clave y valor; las pruebas usan un doble en memoria."
+   ]
   },
   {
    "id": "capas-gate-arquitectura",
@@ -7770,36 +7745,35 @@
      "repo": "app",
      "ruta": "package.json",
      "n": 19,
-     "texto": ""
+     "texto": "pnpm arch corre dependency-cruiser con las reglas por capa sobre src y app."
     },
     {
      "repo": "app",
      "ruta": "package.json",
      "n": 29,
-     "texto": ""
+     "texto": "verify encadena lint, formato, tipos, pruebas, contrato, arquitectura y diagramas."
     },
     {
      "repo": "app",
      "ruta": ".github/workflows/ci.yml",
      "n": 92,
-     "texto": ""
+     "texto": "La integración continua corre pnpm verify en cada pull request."
     },
     {
      "repo": "app",
      "ruta": "test/gates/adapters-boundary-gate.test.ts",
      "n": 32,
-     "texto": ""
+     "texto": "Una prueba corre el depcruise real y comprueba que las reglas entre los grupos de adaptadores fallan cuando se rompen."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "La arquitectura se comprueba, no solo se describe. Las reglas (el dominio no importa frameworks, las variantes no se importan entre sí, los adaptadores nunca importan infraestructura) están en la configuración de dependency-cruiser. Si una capa interna importa una externa, la CI falla en el pull request.",
+   "alternativa": "Confiar en la revisión de código y en un diagrama. Se descartó porque un import por error pasa desapercibido, y la regla se rompe sin que nadie lo note hasta que cuesta cambiarla.",
+   "concepto": "Regla de dependencia: todo apunta hacia adentro. Arquitectura evolutiva protegida por fitness functions: pnpm arch es una. Mantenibilidad: que cada cambio no cueste más que el anterior.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Y la API tiene lo mismo?",
+    "respuesta": "Sí: su package.json tiene su propio script arch con dependency-cruiser, dentro de su pnpm verify, que su CI corre en cada pull request."
    },
-   "clases": [],
-   "_pistas": "Una herramienta (dependency-cruiser) revisa los imports con reglas por capa; corre dentro de pnpm verify y la integración continua falla si una capa interna importa una externa."
+   "clases": []
   },
   {
    "id": "ddd-agregado-progreso",
@@ -8033,39 +8007,39 @@
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 32,
-     "texto": ""
+     "texto": "PlayerProgress es la raíz: el progreso de un jugador en un juego."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 37,
-     "texto": ""
+     "texto": "Sus resultados por nivel son privados: nadie de afuera los toca sin pasar por la raíz."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 102,
-     "texto": ""
+     "texto": "recordLevel es la única puerta para guardar un resultado de nivel."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 110,
-     "texto": ""
+     "texto": "Solo reemplaza el guardado si el nuevo es mejor."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 113,
-     "texto": ""
+     "texto": "La fecha de la última sincronización nunca retrocede."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "La invariante: un resultado de nivel solo se guarda si mejora al anterior (más estrellas; si empatan, menos jugadas; si empatan, menos tiempo) y el puntaje alto solo sube. Así el orden de las sincronizaciones no cambia lo guardado. La raíz es el único punto de entrada, y el agregado se guarda en una transacción con su candado.",
+   "alternativa": "Más grande, con el usuario adentro: el usuario tiene su propia vida (registro, clave) y no participa en la regla, así que va aparte y se referencia por UserId. Más pequeño, con cada resultado como agregado: nadie garantizaría que solo se guarda el mejor.",
+   "concepto": "Agregado: raíz como Fachada, frontera de consistencia, un repositorio por agregado, un agregado por transacción. Invariante de agregado: la protege la raíz en sus métodos. La frontera no es ni más grande ni más pequeña de lo que la invariante necesita.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué la raíz es PlayerProgress y no LevelResult?",
+    "respuesta": "Porque la regla compara un resultado nuevo con el guardado del mismo nivel, y los dos solo están juntos en el progreso. Si la raíz fuera el resultado, habría que decirle «quédate con el mejor» a un resultado que no conoce a los otros."
    },
    "clases": [
     "api-PlayerProgress",
@@ -8073,8 +8047,7 @@
     "api-LevelResult",
     "api-Score",
     "api-Stars"
-   ],
-   "_pistas": "PlayerProgress es la raíz: el progreso de un jugador en un juego. Solo guarda un resultado si mejora al anterior (más estrellas, luego menos jugadas, luego menos tiempo). Se cambia solo por sus métodos."
+   ]
   },
   {
    "id": "ddd-objetos-valor",
@@ -8082,7 +8055,7 @@
    "orden": 28,
    "grupo": "DDD",
    "tipo": "concepto",
-   "titulo": "Muéstreme un objeto de valor. ¿Por qué no usar un number o un string?",
+   "titulo": "Muéstrame un objeto de valor. ¿Por qué no usar un number o un string?",
    "repo": "api",
    "ruta": "src/domain/progress/score.ts",
    "lineas": [
@@ -8429,53 +8402,52 @@
      "repo": "api",
      "ruta": "src/domain/progress/score.ts",
      "n": 9,
-     "texto": ""
+     "texto": "Score: un puntaje del backend."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/score.ts",
      "n": 10,
-     "texto": ""
+     "texto": "Constructor privado y dato private readonly: nadie crea un Score inválido ni lo cambia."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/score.ts",
      "n": 12,
-     "texto": ""
+     "texto": "La fábrica valida y devuelve un Result: un puntaje negativo no puede existir."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/score.ts",
      "n": 26,
-     "texto": ""
+     "texto": "Comportamiento del dominio: compararse con otro puntaje."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/username.ts",
      "n": 56,
-     "texto": ""
+     "texto": "Username se crea con una fábrica que valida los caracteres y el largo."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/username.ts",
      "n": 81,
-     "texto": ""
+     "texto": "collidesWith: dos nombres chocan si solo difieren en mayúsculas."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Un number no sabe que un puntaje no es negativo; un string no sabe qué nombre es válido. Cada value object valida al crearse, es inmutable, se compara por valor y tiene comportamiento (isHigherThan, collidesWith). En la API la fábrica devuelve un Result en vez de lanzar: hay un solo mecanismo de falla.",
+   "alternativa": "Primitivos validados en el controlador. Se descartó: la regla quedaría fuera del dominio y repetida en cada entrada, que es la obsesión por los primitivos.",
+   "concepto": "Value object: igualdad por valor, inmutable, se valida al crearse, sin ciclo de vida. Las cinco piezas: atributos private readonly, constructor private, fábrica estática que valida, métodos del dominio y equals. Obsesión por los primitivos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué un id como UserId es un value object y no una entidad?",
+    "respuesta": "Porque solo importa su valor: dos UserId con el mismo valor son el mismo id. La entidad es el User, que tiene identidad y ciclo de vida; su id es un atributo value object."
    },
    "clases": [
     "api-Score",
     "api-Stars",
     "api-Username",
     "api-UserId"
-   ],
-   "_pistas": "Inmutable, comparado por valor, se valida al crearse y devuelve un Result si el valor no sirve. Un Score negativo no puede existir."
+   ]
   },
   {
    "id": "ddd-servicio-dominio",
@@ -8729,32 +8701,31 @@
      "repo": "api",
      "ruta": "src/domain/level/level-validators.ts",
      "n": 21,
-     "texto": ""
+     "texto": "LevelValidators: el servicio de dominio que valida un nivel según su juego."
     },
     {
      "repo": "api",
      "ruta": "src/domain/level/level-validators.ts",
      "n": 48,
-     "texto": ""
+     "texto": "Elige el validador del juego por su GameId."
     },
     {
      "repo": "api",
      "ruta": "src/domain/level/level-validators.ts",
      "n": 59,
-     "texto": ""
+     "texto": "El validador de ese juego revisa la sección propia del nivel (sus piezas, sus pilas)."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Validar un nivel depende del juego: un nivel de Fit trae piezas y solución, uno de Sort trae pilas o semilla. La regla elige entre los validadores de varios juegos, y no le pertenece a ningún agregado. No guarda estado entre llamadas (la raíz fija los validadores una vez) y no llama repositorios.",
+   "alternativa": "Meter la validación en LevelDefinition con un switch por juego. Se descartó: cada juego nuevo editaría el agregado (OCP), y el agregado tendría que conocer las reglas de los cuatro juegos.",
+   "concepto": "Servicio de dominio: una regla de negocio que no le pertenece a un solo agregado; sin estado, un método público (check). Es la última opción, después de value object, entidad y agregado. Servicio de dominio contra caso de uso: aquí hay reglas que el experto reconoce, no solo cargar y guardar.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿En qué se diferencia de UpdateLevelsUseCase?",
+    "respuesta": "El caso de uso orquesta: recibe la petición, llama al servicio para validar y guarda con el repositorio. El servicio decide si el nivel es válido. Uno es aplicación y el otro dominio."
    },
    "clases": [
     "api-LevelValidators"
-   ],
-   "_pistas": "Validar un nivel depende del juego y no pertenece a ninguna entidad; el servicio elige el validador por id de juego."
+   ]
   },
   {
    "id": "ddd-referencia-por-id",
@@ -9098,41 +9069,40 @@
      "repo": "api",
      "ruta": "src/domain/progress/progress-key.ts",
      "n": 19,
-     "texto": ""
+     "texto": "ProgressKey: la identidad del agregado de progreso."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/progress-key.ts",
      "n": 21,
-     "texto": ""
+     "texto": "Guarda el id del usuario, no el objeto User."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/progress-key.ts",
      "n": 22,
-     "texto": ""
+     "texto": "Y el id del juego, no el juego."
     },
     {
      "repo": "api",
      "ruta": "src/domain/shared/game-id.ts",
      "n": 31,
-     "texto": ""
+     "texto": "GameId vive en domain/shared porque lo comparten varios agregados."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Entre agregados solo hay referencias por identidad. Así cada agregado se guarda en su propia transacción y queda pequeño: sincronizar el progreso no carga ni bloquea al usuario. Se referencia el UserId y no el nombre de usuario, porque el nombre es una clave que podría cambiar.",
+   "alternativa": "Que PlayerProgress tenga un atributo User. Se descartó: un cambio del progreso arrastraría al usuario a la misma transacción, y la frontera crecería sin que la invariante lo pida.",
+   "concepto": "Referencia por identidad (Vernon). Un agregado por transacción, consistencia eventual afuera. Un value object de id se «promueve» a shared cuando lo comparten varios agregados.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué pasa si el usuario no existe al sincronizar?",
+    "respuesta": "El repositorio responde unknown-user y el caso de uso lo devuelve como Result de falla; el agregado no se guarda."
    },
    "clases": [
     "api-ProgressKey",
     "api-GameId",
     "api-UserId",
     "api-PlayerProgress"
-   ],
-   "_pistas": "Por identidad, no por objeto: el agregado guarda ids de otros agregados. Así cada agregado se guarda en su propia transacción y queda pequeño."
+   ]
   },
   {
    "id": "ddd-app-sin-ddd",
@@ -9453,46 +9423,45 @@
      "repo": "app",
      "ruta": "src/domain/shared/game-id.ts",
      "n": 13,
-     "texto": ""
+     "texto": "GameId en la app: una clase pequeña sobre un texto, sin la marca de value object."
     },
     {
      "repo": "app",
      "ruta": "src/domain/shared/game-id.ts",
      "n": 16,
-     "texto": ""
+     "texto": "Se crea con of(), que valida."
     },
     {
      "repo": "app",
      "ruta": "src/domain/shared/game-id.ts",
      "n": 17,
-     "texto": ""
+     "texto": "La regla que protege: un id de juego es un slug válido, nunca vacío."
     },
     {
      "repo": "app",
      "ruta": "src/domain/shared/score.ts",
      "n": 14,
-     "texto": ""
+     "texto": "Score en la app: se queda porque protege una regla del juego."
     },
     {
      "repo": "app",
      "ruta": "src/domain/shared/score.ts",
      "n": 21,
-     "texto": ""
+     "texto": "Un puntaje negativo o con decimales no puede existir."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "En la app, las reglas del juego corren en el teléfono y la capa 1 es un motor, no datos de negocio persistentes. Por eso no usa el vocabulario de agregados y value objects. Una clase que guarda un valor se queda solo si protege una regla o tiene comportamiento, como GameId o Score. El backend sí guarda datos de negocio (cuentas, progreso, niveles) y ahí DDD táctico encaja.",
+   "alternativa": "Marcar todo el dominio de la app con estereotipos DDD. Se descartó: el profesor, al oír que la app tenía value objects, preguntó para qué los necesitaba, y ponerle la marca a cada clase de valor no agregaba nada al diseño del motor.",
+   "concepto": "Modelo de dominio selectivo: solo lo que el problema necesita. El estereotipo depende de qué es la clase, no de la capa. Las fronteras de la app (la partida con raíz GameEngine, el progreso local) se conservan con palabras del juego.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Entonces, ¿la app tiene primitivos en el dominio?",
+    "respuesta": "No en las firmas públicas, salvo boolean: Score, Moves, ElapsedTime, LevelId y las coordenadas son clases inmutables que validan al crearse. Solo no llevan la marca de value object."
    },
    "clases": [
     "app-GameId",
     "app-Score",
     "app-MergeTile"
-   ],
-   "_pistas": "En la app el dominio es un motor de juego, no datos de negocio persistentes; se conservan clases de valor solo cuando guardan una regla (puntos no negativos, id de juego válido), sin el estereotipo."
+   ]
   },
   {
    "id": "reglas-empresa-aplicacion",
@@ -9500,7 +9469,7 @@
    "orden": 32,
    "grupo": "Reglas de negocio",
    "tipo": "concepto",
-   "titulo": "Deme un ejemplo de regla de negocio de empresa y uno de regla de aplicación.",
+   "titulo": "Dame un ejemplo de regla de negocio de empresa y uno de regla de aplicación.",
    "repo": "app",
    "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
    "lineas": [
@@ -9700,46 +9669,45 @@
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 15,
-     "texto": ""
+     "texto": "La meta de Sort: una racha de 10 fichas iguales."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 114,
-     "texto": ""
+     "texto": "Si la racha de arriba llega a 10, la pila se limpia: regla de empresa, en el dominio."
     },
     {
      "repo": "app",
      "ruta": "src/application/progress/sync-progress.ts",
      "n": 48,
-     "texto": ""
+     "texto": "SyncProgress: sincronizar es una regla de aplicación, en la capa 2."
     },
     {
      "repo": "app",
      "ruta": "src/application/progress/sync-progress.ts",
      "n": 56,
-     "texto": ""
+     "texto": "Empuja el progreso local al backend por un puerto…"
     },
     {
      "repo": "app",
      "ruta": "src/application/progress/sync-progress.ts",
      "n": 57,
-     "texto": ""
+     "texto": "…y combina la respuesta quedándose con lo mejor, con la regla de combinar del dominio."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "La cascada de Sort pasa la prueba de la señora Carmen: con un tablero de cartón y fichas, una persona la aplica sin computadora. Es regla de empresa y vive en la capa 1. Sincronizar el progreso con un servidor solo existe porque hay software: es regla de aplicación y vive en un caso de uso. FinishGame (guardar el resultado y la partida guardada) también lo es.",
+   "alternativa": "Poner la cascada en el caso de uso de jugar. Se descartó: la regla quedaría atada a la aplicación y no se podría probar sola. Que SyncProgress llame a la regla de combinar del dominio no la vuelve de aplicación.",
+   "concepto": "EBR contra ABR (Martin, cap. 20). La prueba de «la señora Carmen»: si la aplica en papel, es EBR. Si nombra una tecnología (servidor, token, bitácora), es ABR. «Automáticamente» no la vuelve ABR.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Y el tamaño del tablero o la meta de 2048 de Merge?",
+    "respuesta": "Son valores de empresa, pero viven en la capa 4 como configuración, en el registro de juegos. La regla de cómo se usan (fusionar, ofrecer seguir) está en el dominio."
    },
    "clases": [
     "app-SortRules",
     "app-SyncProgress",
     "app-FinishGame"
-   ],
-   "_pistas": "Regla de empresa: vale en un tablero de cartón (una pila de diez fichas iguales se limpia); vive en la capa 1. Regla de aplicación: existe porque hay software (sincronizar el progreso con el servidor, combinar quedándose con lo mejor); vive en la capa 2."
+   ]
   },
   {
    "id": "pruebas-testing-api-app",
@@ -10161,63 +10129,62 @@
      "repo": "app",
      "ruta": "test/application/undo-move.test.ts",
      "n": 10,
-     "texto": ""
+     "texto": "Los datos salen de la Object Mother: la prueba no hace new de jugadas."
     },
     {
      "repo": "app",
      "ruta": "test/application/undo-move.test.ts",
      "n": 24,
-     "texto": ""
+     "texto": "Given: los pasos given acumulan el escenario y devuelven this."
     },
     {
      "repo": "app",
      "ruta": "test/application/undo-move.test.ts",
      "n": 25,
-     "texto": ""
+     "texto": "When: un solo when, que devuelve una promesa de this."
     },
     {
      "repo": "app",
      "ruta": "test/application/undo-move.test.ts",
      "n": 29,
-     "texto": ""
+     "texto": "Then: la afirmación, en lenguaje del juego, sin expect a la vista."
     },
     {
      "repo": "app",
      "ruta": "test/support/testing-api/testing-api.ts",
      "n": 11,
-     "texto": ""
+     "texto": "La base de todas las Testing API de la app."
     },
     {
      "repo": "app",
      "ruta": "test/support/testing-api/testing-api.ts",
      "n": 27,
-     "texto": ""
+     "texto": "act es el cuerpo de cada when: arma el escenario, ejecuta, guarda la respuesta y devuelve this."
     },
     {
      "repo": "app",
      "ruta": "test/support/mothers/move-fit-mother.ts",
      "n": 55,
-     "texto": ""
+     "texto": "La Object Mother de jugadas de Fit."
     },
     {
      "repo": "app",
      "ruta": "test/support/mothers/move-fit-mother.ts",
      "n": 63,
-     "texto": ""
+     "texto": "Un método con nombre del dominio: la primera ficha de dominó."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El test es la especificación y se lee como dado, cuando, entonces, en el idioma del juego. La Testing API esconde el caso de uso, los dobles y los expect; la Mother fabrica los datos. Si cambia un constructor del dominio, solo cambia la Mother; si cambia el caso de uso, solo la Testing API.",
+   "alternativa": "Pruebas con mocks, new y expect dentro de cada it. Se descartó: son frágiles ante la refactorización y no se leen como especificación.",
+   "concepto": "Arquitectura de pruebas del curso: test limpio (el qué), Testing API como Builder (el escenario) y Object Mother (los datos). El when no cambia su firma y devuelve Promise<this>. Nombres should_<resultado>_when_<condición>. Resistencia a la refactorización.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué se escribe en tres sentencias y no given().when().then() encadenado?",
+    "respuesta": "Porque el when es async: no se puede encadenar un then después de una promesa. Se espera el when con await y después se llama al then."
    },
    "clases": [
     "app-UndoMove",
     "app-MoveHistory"
-   ],
-   "_pistas": "Cada prueba se lee como dado, cuando, entonces. La Testing API es un Builder: los pasos de dado devuelven this, el paso de cuando devuelve una promesa de this, y los de entonces afirman."
+   ]
   },
   {
    "id": "pruebas-api-object-mother",
@@ -10557,83 +10524,82 @@
      "repo": "api",
      "ruta": "test/unit/application/login.use-case.spec.ts",
      "n": 10,
-     "texto": ""
+     "texto": "Given: un usuario registrado, en una sola línea."
     },
     {
      "repo": "api",
      "ruta": "test/unit/application/login.use-case.spec.ts",
      "n": 14,
-     "texto": ""
+     "texto": "When: iniciar sesión, con await."
     },
     {
      "repo": "api",
      "ruta": "test/unit/application/login.use-case.spec.ts",
      "n": 16,
-     "texto": ""
+     "texto": "Then: la sesión da el token del usuario 1."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 52,
-     "texto": ""
+     "texto": "La Testing API del inicio de sesión."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 53,
-     "texto": ""
+     "texto": "Los dobles viven aquí adentro: un repositorio en memoria que implementa el puerto."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 72,
-     "texto": ""
+     "texto": "El given guarda el paso para el when; registra la cuenta como lo haría un jugador."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 78,
-     "texto": ""
+     "texto": "Devuelve this, para encadenar."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 121,
-     "texto": ""
+     "texto": "El when devuelve Promise<this> y no cambia su firma."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/login.test-api.ts",
      "n": 135,
-     "texto": ""
+     "texto": "El único expect está en el then de la Testing API, no en el test."
     },
     {
      "repo": "api",
      "ruta": "test/support/object-mother/user-mother.ts",
      "n": 20,
-     "texto": ""
+     "texto": "UserMother: la Object Mother de los usuarios."
     },
     {
      "repo": "api",
      "ruta": "test/support/object-mother/user-mother.ts",
      "n": 27,
-     "texto": ""
+     "texto": "Fabrica un User válido con las fábricas públicas del dominio; nunca entidades internas."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "La prueba solo dice lo que le importa: «hay un usuario ada; inicia sesión; recibe su token». La Testing API arma el caso de uso con dobles en memoria y guarda la respuesta; la Mother fabrica los datos con las fábricas públicas, porque el constructor de User es privado.",
+   "alternativa": "Armar el usuario con new y el repositorio con un mock en cada prueba. Se descartó: un cambio en el constructor de User rompería todas las pruebas, y los mocks ensucian la especificación.",
+   "concepto": "Object Mother: métodos estáticos que fabrican agregados y value objects, nunca entidades internas; encapsula el new como un patrón creacional. Testing API: métodos de instancia, no estáticos. Analogía del teatro: la Mother es el director de casting y la Testing API el de escena.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Por qué los métodos de la Mother son estáticos y los de la Testing API no?",
+    "respuesta": "La Mother no guarda nada: solo fabrica datos. La Testing API es un Builder que acumula el escenario y la respuesta en su instancia, así que sus métodos son de instancia."
    },
    "clases": [
     "api-LoginUseCase",
     "api-User",
     "api-Username",
     "api-UserId"
-   ],
-   "_pistas": "Object Mother: fábricas con nombre de datos típicos (un usuario válido, uno con clave incorrecta). La prueba solo dice lo que le importa."
+   ]
   },
   {
    "id": "pruebas-sin-bd",
@@ -10940,40 +10906,39 @@
      "repo": "api",
      "ruta": "test/support/http/test-app.ts",
      "n": 25,
-     "texto": ""
+     "texto": "La URL de la base apunta a un puerto cerrado: una consulta por error hace fallar la prueba."
     },
     {
      "repo": "api",
      "ruta": "test/support/in-memory-progress-repository.ts",
      "n": 26,
-     "texto": ""
+     "texto": "El repositorio de progreso en memoria implementa el mismo puerto que el de Drizzle."
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/app-module.test-api.ts",
      "n": 178,
-     "texto": ""
+     "texto": "El módulo real de Nest se arma, pero los repositorios se reemplazan por los dobles…"
     },
     {
      "repo": "api",
      "ruta": "test/support/testing-api/app-module.test-api.ts",
      "n": 182,
-     "texto": ""
+     "texto": "…también el de niveles. Así ninguna consulta llega a Postgres."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El profesor prohibió conectarse a una base en las pruebas, «así sea una base de datos de prueba», porque acopla la prueba a la infraestructura y quita el feedback rápido. El equipo incluyó también la base en memoria, y una regla de lint rechaza esos imports en test/. Tampoco hay pruebas de interfaz: el profesor lo pidió en clase; lo visual se revisa a mano y lo que tiene lógica se prueba por casos de uso.",
+   "alternativa": "Una base de prueba en un contenedor o un Postgres en memoria. Se descartó por la indicación de clase. El costo, dicho con honestidad: ninguna prueba ejecuta las consultas del adaptador de Drizzle.",
+   "concepto": "Los 4 pilares: feedback rápido y resistencia a la refactorización. Mocks solo de puertos. La frontera de las pruebas de Martin (cap. 28): los tests son el círculo más externo y no deben acoplarse a la estructura.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Si no prueban la interfaz, ¿cómo saben que las pantallas funcionan?",
+    "respuesta": "La lógica de cada pantalla está en presentadores y casos de uso, que sí se prueban sin React. Lo visual se revisa a mano."
    },
    "clases": [
     "api-ProgressRepository",
     "api-AppModule",
     "api-DrizzleProgressRepository"
-   ],
-   "_pistas": "No: la URL de la base apunta a un puerto cerrado a propósito; los repositorios se sustituyen por dobles en memoria que implementan el mismo puerto. No hay pruebas de interfaz, por indicación de clase."
+   ]
   },
   {
    "id": "fn-turno-motor",
@@ -10981,7 +10946,7 @@
    "orden": 36,
    "grupo": "Patrones",
    "tipo": "funcion",
-   "titulo": "Explíqueme paso a paso qué pasa cuando el jugador hace una jugada.",
+   "titulo": "Explícame paso a paso qué pasa cuando el jugador hace una jugada.",
    "repo": "app",
    "ruta": "src/domain/engine/turn/rules.ts",
    "lineas": [
@@ -11300,101 +11265,125 @@
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 40,
-     "texto": ""
+     "texto": "Las reglas validan la jugada; si no vale, se rechaza sin tocar nada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 41,
-     "texto": ""
+     "texto": "Aplican la jugada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 42,
-     "texto": ""
+     "texto": "Resuelven lo que la jugada provoca."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/rules.ts",
      "n": 45,
-     "texto": ""
+     "texto": "Evalúan si la partida sigue, se ganó o se perdió."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 279,
-     "texto": ""
+     "texto": "El turno del motor; lo llama el comando de la jugada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 286,
-     "texto": ""
+     "texto": "La fase actual da la siguiente: fuera del juego, rechaza el turno."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 290,
-     "texto": ""
+     "texto": "Guarda un punto de vuelta del reloj, por si el turno falla."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 293,
-     "texto": ""
+     "texto": "Resuelve el turno sobre una copia del estado."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 295,
-     "texto": ""
+     "texto": "Si algo lanza, vuelve la fase y el reloj: la partida queda como estaba."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 304,
-     "texto": ""
+     "texto": "Solo ahora el motor adopta el nuevo estado."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 340,
-     "texto": ""
+     "texto": "La copia: las reglas nunca tocan el estado guardado."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 341,
-     "texto": ""
+     "texto": "Las reglas juegan el turno (Template Method)."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 344,
-     "texto": ""
+     "texto": "La puntuación compara la foto de antes y la de después (Strategy)."
     },
     {
      "repo": "app",
      "ruta": "src/domain/engine/turn/game-engine.ts",
      "n": 347,
-     "texto": ""
+     "texto": "La resolución dice cuál es la fase siguiente (State)."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El turno es la operación central y combina cuatro patrones: Command (la jugada), State (la fase), Template Method (las reglas) y Strategy (la puntuación). Todo se calcula sobre una copia, y el motor solo adopta el resultado al final: si algo falla, el tablero, el puntaje y la fase quedan como estaban.",
+   "alternativa": "Modificar el estado en el lugar y deshacer si algo falla. Se descartó: un error a la mitad dejaría un tablero a medias. La copia cuesta un poco de memoria, pero el turno queda atómico.",
+   "concepto": "Template Method en las reglas, Strategy en la puntuación, State en las fases, Command y Memento en las fotos. Cloneable<TState> hace posible la copia. El motor es la Fachada de la partida.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Quién llama a este turno desde afuera?",
+    "respuesta": "El caso de uso ApplyMove: pide el motor de la partida al repositorio, llama a tryPlay, publica los eventos y devuelve un MoveResult. La pantalla nunca toca el motor."
    },
-   "bloques": [],
+   "bloques": [
+    {
+     "ruta": "src/domain/engine/turn/rules.ts",
+     "desde": 39,
+     "hasta": 46,
+     "texto": "El método plantilla de las reglas: validar, aplicar, resolver y evaluar, siempre en ese orden. Una jugada que no se resuelve no termina la partida, así que no se evalúa."
+    },
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "desde": 279,
+     "hasta": 298,
+     "texto": "El motor empieza el turno: la fase actual decide si acepta (State). Guarda un punto de vuelta del reloj y resuelve el turno. Si algo lanza, devuelve la fase y el reloj y deja salir el error."
+    },
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "desde": 299,
+     "hasta": 312,
+     "texto": "Si las reglas rechazaron la jugada, vuelve a la fase de juego. Si la aceptaron, adopta el estado nuevo y la fase nueva, guarda la jugada, entrega las fotos al comando (para deshacer) y guarda los eventos."
+    },
+    {
+     "ruta": "src/domain/engine/turn/game-engine.ts",
+     "desde": 326,
+     "hasta": 348,
+     "texto": "El cálculo del turno, todo sobre una copia: las reglas juegan, la puntuación compara la foto de antes con la de después, se suman los puntos y la resolución da la fase siguiente."
+    }
+   ],
    "clases": [
     "app-GameEngine",
     "app-BaseGameRules",
     "app-IScoringPolicy"
-   ],
-   "_pistas": "Bloques: comprobar la fase; guardar punto de vuelta; jugar sobre una copia; las reglas devuelven la resolución; puntuar; si algo falla, se restaura el punto y la partida sigue igual."
+   ]
   },
   {
    "id": "fn-cascada-sort",
@@ -11830,76 +11819,106 @@
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 15,
-     "texto": ""
+     "texto": "La meta: una racha de 10 fichas del mismo color."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 54,
-     "texto": ""
+     "texto": "resolve es el paso 3 del Template Method para Sort."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 59,
-     "texto": ""
+     "texto": "Cada transferencia agrega a la cola las pilas que cambiaron: la cascada sigue hasta que no queda nada."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 75,
-     "texto": ""
+     "texto": "transfer mueve las rachas de un color entre vecinos."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 83,
-     "texto": ""
+     "texto": "Elige la pila destino entre los vecinos del mismo color de arriba."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 87,
-     "texto": ""
+     "texto": "Se mueve toda la racha superior, no una ficha."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 97,
-     "texto": ""
+     "texto": "targetOf decide el destino."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 106,
-     "texto": ""
+     "texto": "Gana la racha más larga; en empate, la coordenada que va primero."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 114,
-     "texto": ""
+     "texto": "clearIfGoal revisa la meta."
     },
     {
      "repo": "app",
      "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
      "n": 117,
-     "texto": ""
+     "texto": "Una racha de 10 o más limpia toda la pila, también las fichas de otros colores debajo."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Es la regla más compleja del proyecto y es regla de empresa: se puede jugar con fichas de cartón. Al colocar una pila, se mueve toda la racha superior del color hacia el vecino que más tiene, y cada pila que cambió vuelve a la cola, así la cascada sigue sola. El desempate por coordenada hace que el resultado no dependa de la historia de la celda.",
+   "alternativa": "Mover una ficha a la vez, o elegir el destino según el orden en que se colocaron las pilas. Se descartaron: lo primero no sigue el prototipo del equipo, y lo segundo daría resultados distintos para el mismo tablero.",
+   "concepto": "Regla de negocio de empresa (EBR) en el dominio: pasa la prueba de la señora Carmen. Template Method: resolve es el paso que Sort implementa. Iterator: neighborhood() recorre los vecinos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "Si piden limpiar con 8 fichas en vez de 10, ¿qué cambia?",
+    "respuesta": "La constante GOAL_RUN en sort-rules.ts y la prueba de esa regla. La pantalla, los casos de uso y la API no se enteran."
    },
-   "bloques": [],
+   "bloques": [
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "desde": 15,
+     "hasta": 15,
+     "texto": "La meta de la regla, en un solo lugar."
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "desde": 54,
+     "hasta": 62,
+     "texto": "resolve: una cola que empieza con la pila recién colocada. Para cada pila de la cola, se revisa la meta y se transfiere; cada transferencia agrega a la cola las pilas que tocó."
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "desde": 75,
+     "hasta": 90,
+     "texto": "transfer: busca los vecinos con el mismo color arriba, elige el destino y mueve la racha superior. Si el destino es la pila actual, todos los vecinos le dan su racha; si no, solo la actual da."
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "desde": 97,
+     "hasta": 108,
+     "texto": "targetOf: gana la racha superior más larga; en empate, la clave de coordenada que va primero."
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "desde": 114,
+     "hasta": 118,
+     "texto": "clearIfGoal: si la racha de arriba llega a 10, se limpia la pila entera y cuenta una meta."
+    }
+   ],
    "clases": [
     "app-SortRules",
     "app-BaseGameRules"
-   ],
-   "_pistas": "Bloques: después de colocar, se repite mientras haya un vecino con el mismo color arriba; se mueve toda la racha superior; en empate gana la coordenada menor; una pila con diez iguales se limpia."
+   ]
   },
   {
    "id": "fn-decorate",
@@ -11907,7 +11926,7 @@
    "orden": 38,
    "grupo": "AOP",
    "tipo": "funcion",
-   "titulo": "Recorra conmigo cómo se arma la cadena de aspectos de un caso de uso.",
+   "titulo": "Recorre conmigo cómo se arma la cadena de aspectos de un caso de uso.",
    "repo": "app",
    "ruta": "src/infrastructure/composition-root.ts",
    "lineas": [
@@ -12210,72 +12229,102 @@
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 728,
-     "texto": ""
+     "texto": "decorate recibe el caso de uso, su nombre y sus aspectos propios."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 733,
-     "texto": ""
+     "texto": "Llama a wrapInAspects con la lista completa."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 734,
-     "texto": ""
+     "texto": "La bitácora va primero: queda por fuera."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/composition-root.ts",
      "n": 735,
-     "texto": ""
+     "texto": "Después, los aspectos propios, por dentro."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 16,
-     "texto": ""
+     "texto": "Al ejecutar, cada aspecto entra por execute y llama a su around."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 18,
-     "texto": ""
+     "texto": "Cualquier excepción se vuelve un Result de falla."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 28,
-     "texto": ""
+     "texto": "La base llama al de adentro: el siguiente aspecto o el caso de uso."
     },
     {
      "repo": "app",
      "ruta": "src/application/aspects/use-case-aspect.ts",
      "n": 43,
-     "texto": ""
+     "texto": "reduceRight envuelve desde el último hacia el primero: el primero queda afuera."
     },
     {
      "repo": "app",
      "ruta": "src/infrastructure/leaderboard-use-cases.ts",
      "n": 17,
-     "texto": ""
+     "texto": "Un uso real: el ranking global queda Logging(Session(GetGlobalLeaderboard))."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "La cadena se arma una sola vez, al arrancar, en la raíz de composición. La bitácora siempre va por fuera para registrar también los rechazos; los aspectos propios van por dentro en el orden de la lista. Cada aspecto es un UseCase que envuelve a otro, así que la pantalla recibe un UseCase y no sabe cuántas capas tiene.",
+   "alternativa": "Armar la cadena a mano con new anidados en cada caso de uso, como hace AppModule en la API. En la app se prefirió decorate para no repetir la bitácora en cada uno y para que el orden quede escrito en un solo lugar.",
+   "concepto": "Decorator («muñecas rusas»): el más externo se ejecuta primero. Seemann, cap. 10: el aspecto en la frontera del caso de uso. Funciones de orden superior: reduceRight y las fábricas de aspectos.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué se ejecuta primero cuando la pantalla pide el ranking?",
+    "respuesta": "La bitácora toma la hora, llama a la sesión; la sesión revisa que haya sesión y llama al caso de uso; al volver, la sesión revisa si venció y la bitácora escribe la entrada con la duración."
    },
-   "bloques": [],
+   "bloques": [
+    {
+     "ruta": "src/infrastructure/composition-root.ts",
+     "desde": 728,
+     "hasta": 737,
+     "texto": "decorate: antepone la bitácora a los aspectos propios y pasa la lista a wrapInAspects."
+    },
+    {
+     "ruta": "src/application/aspects/use-case-aspect.ts",
+     "desde": 11,
+     "hasta": 20,
+     "texto": "execute de la base: llama a around dentro de un try/catch, así ninguna excepción sale."
+    },
+    {
+     "ruta": "src/application/aspects/use-case-aspect.ts",
+     "desde": 26,
+     "hasta": 33,
+     "texto": "around por defecto: ejecuta al de adentro. Cada aspecto concreto lo sobrescribe y llama a super.around()."
+    },
+    {
+     "ruta": "src/application/aspects/use-case-aspect.ts",
+     "desde": 39,
+     "hasta": 44,
+     "texto": "wrapInAspects: con reduceRight, el último aspecto envuelve primero al caso de uso y el primero queda por fuera de todos."
+    },
+    {
+     "ruta": "src/infrastructure/leaderboard-use-cases.ts",
+     "desde": 16,
+     "hasta": 23,
+     "texto": "Los dos rankings se decoran con su nombre y con la sesión obligatoria."
+    }
+   ],
    "clases": [
     "app-CompositionRoot",
     "app-UseCaseAspect",
     "app-LoggingAspect",
     "app-SessionAspect"
-   ],
-   "_pistas": "Bloques: la raíz pide decorar con un nombre y aspectos propios; decorate antepone la bitácora; wrapInAspects envuelve de adentro hacia afuera; al ejecutar, cada aspecto llama a around y el try/catch de la base convierte excepciones en fallos."
+   ]
   },
   {
    "id": "fn-sync-api",
@@ -12757,71 +12806,95 @@
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 62,
-     "texto": ""
+     "texto": "execute: la petición ya trae value objects y el usuario de la sesión."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 64,
-     "texto": ""
+     "texto": "Arma la identidad del agregado: usuario y juego."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 65,
-     "texto": ""
+     "texto": "Revisa que cada resultado sea de un nivel que existe y no pase sus estrellas."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 69,
-     "texto": ""
+     "texto": "Cambia el agregado dentro de update: una transacción con candado."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 74,
-     "texto": ""
+     "texto": "Si no había progreso, lo empieza."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 76,
-     "texto": ""
+     "texto": "El puntaje: el agregado se queda con el más alto."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 79,
-     "texto": ""
+     "texto": "Cada resultado: el agregado decide si mejora al guardado."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 86,
-     "texto": ""
+     "texto": "Responde con el progreso combinado, que la app mezcla con el suyo."
     },
     {
      "repo": "api",
      "ruta": "src/application/progress/sync-progress.use-case.ts",
      "n": 110,
-     "texto": ""
+     "texto": "Un resultado con más estrellas de las que da el nivel se rechaza."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "El caso de uso solo orquesta: valida contra los niveles, carga el agregado, le pide que registre y lo guarda. La regla de qué resultado gana está en PlayerProgress, no aquí. El reloj se lee dentro del candado, así los instantes siguen el orden de los guardados.",
+   "alternativa": "Comparar los resultados en el caso de uso o en SQL. Se descartó: la regla de negocio quedaría fuera del agregado (modelo anémico) o escondida en una consulta.",
+   "concepto": "Servicio de aplicación (caso de uso): orquesta, no tiene reglas de negocio y recibe sus dependencias por inyección. Un agregado por transacción. ISP: depende de LevelFinder, una interfaz de rol, no del repositorio de niveles entero.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Qué gana en un conflicto entre el teléfono y el servidor?",
+    "respuesta": "Lo mejor de los dos: el servidor se queda con el mejor resultado por nivel y el puntaje más alto, y la app combina la respuesta con su progreso local con la misma idea."
    },
-   "bloques": [],
+   "bloques": [
+    {
+     "ruta": "src/application/progress/sync-progress.use-case.ts",
+     "desde": 62,
+     "hasta": 68,
+     "texto": "Arma la clave del agregado y valida los resultados contra los niveles guardados. Un problema devuelve un Result de falla y no se guarda nada."
+    },
+    {
+     "ruta": "src/application/progress/sync-progress.use-case.ts",
+     "desde": 69,
+     "hasta": 82,
+     "texto": "Dentro de update (una transacción con candado): lee la hora, carga o empieza el agregado y le pasa el puntaje y cada resultado. El agregado decide qué se queda."
+    },
+    {
+     "ruta": "src/application/progress/sync-progress.use-case.ts",
+     "desde": 83,
+     "hasta": 87,
+     "texto": "Si el usuario no existe, falla; si no, responde con el progreso guardado."
+    },
+    {
+     "ruta": "src/application/progress/sync-progress.use-case.ts",
+     "desde": 96,
+     "hasta": 114,
+     "texto": "levelProblemOf: cada resultado tiene que ser de un nivel que existe y no pasar sus estrellas."
+    }
+   ],
    "clases": [
     "api-SyncProgressUseCase",
     "api-PlayerProgress",
     "api-ProgressRepository"
-   ],
-   "_pistas": "Bloques: validar la entrada; cargar o crear el agregado; aplicar cada resultado (el agregado decide si mejora); guardar en una transacción; responder con el progreso combinado."
+   ]
   },
   {
    "id": "fn-record-level",
@@ -13137,53 +13210,71 @@
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 90,
-     "texto": ""
+     "texto": "recordScore: registrar un puntaje."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 93,
-     "texto": ""
+     "texto": "Solo sube: se queda con el más alto."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 102,
-     "texto": ""
+     "texto": "recordLevel: registrar el resultado de un nivel."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 107,
-     "texto": ""
+     "texto": "Busca el resultado guardado del mismo nivel."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 110,
-     "texto": ""
+     "texto": "Lo reemplaza solo si el nuevo es mejor: más estrellas, luego menos jugadas, luego menos tiempo."
     },
     {
      "repo": "api",
      "ruta": "src/domain/progress/player-progress.ts",
      "n": 118,
-     "texto": ""
+     "texto": "La fecha de la última sincronización nunca retrocede."
     }
    ],
-   "por_que": "",
-   "alternativa": "",
-   "concepto": "",
+   "por_que": "Esta es la invariante del agregado escrita en código. Como solo se guarda lo mejor, dos sincronizaciones en cualquier orden dejan el mismo resultado. La comparación la hace el value object LevelResult, y el estado solo cambia por estos métodos de la raíz.",
+   "alternativa": "Guardar siempre el último resultado. Se descartó: una sincronización vieja que llega tarde borraría un récord mejor.",
+   "concepto": "Invariante de agregado, protegida por la raíz en cada método. Métodos con intención (recordLevel, no setResult). Modelo rico, no anémico.",
    "seguimiento": {
-    "pregunta": "",
-    "respuesta": ""
+    "pregunta": "¿Y si empatan en estrellas, jugadas y tiempo?",
+    "respuesta": "Se queda el guardado: el nuevo no es mejor, así que no lo reemplaza."
    },
-   "bloques": [],
+   "bloques": [
+    {
+     "ruta": "src/domain/progress/player-progress.ts",
+     "desde": 90,
+     "hasta": 97,
+     "texto": "recordScore: valida, se queda con el puntaje más alto y mueve la fecha."
+    },
+    {
+     "ruta": "src/domain/progress/player-progress.ts",
+     "desde": 102,
+     "hasta": 114,
+     "texto": "recordLevel: si el nivel no tenía resultado, lo agrega; si tenía, lo reemplaza solo si el nuevo es mejor."
+    },
+    {
+     "ruta": "src/domain/progress/player-progress.ts",
+     "desde": 118,
+     "hasta": 122,
+     "texto": "moveTo: la fecha de sincronización solo avanza."
+    }
+   ],
    "clases": [
     "api-PlayerProgress",
     "api-LevelResult",
     "api-Stars"
-   ],
-   "_pistas": "Bloques: puntaje global se queda con el máximo; por nivel, compara estrellas, luego jugadas, luego tiempo; la versión del nivel cuenta; moveTo cambia el estado solo por un método."
+   ]
   }
  ]
 }
