@@ -3,8 +3,12 @@
    - Spanish labels on the main controls (visible text only; ids and attributes stay).
    - A strip above the tool bar with «← Guía de defensa» and the «Completa · Defensa» switch.
    - In «Defensa», the boxes that have a ficha take their layer color and a hex seal, and the others
-     dim. The side panel of a chosen class starts with its fichas.
+     dim. The side panel of a chosen class starts with its fichas, and the panel of a scenario of
+     the page starts with its explanation in Spanish.
      In «Completa», the page stays exactly as the team site's.
+   - The guide has scenarios of its own (#app~defensa-<id>), which the page does not know. This file
+     keeps them from the page, lights their classes and explains them in a panel of its own.
+   - «?modo=defensa» in the address opens the Defensa mode for that visit.
    - It reads ../data/fichas.json and ../data/escenarios.json. If they fail, the page works as before.
    Every class and id it adds starts with def-. */
 (function () {
@@ -14,7 +18,27 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  // The hash of a scenario of the guide: #app~defensa-aspecto. The page does not know these ids and
+  // drops them from the address when it loads, so read the address before that.
+  var OWN = /^#(app|api)~defensa-[a-z0-9-]+$/;
+  // The page can strip the hash before this file runs, so the link of the guide repeats it in the
+  // query (?escenario=app~defensa-aspecto), which the page keeps.
+  var ASKED = /([?&])escenario=((?:app|api)~defensa-[a-z0-9-]+)(&|$)/;
+  var arrival = (function () {
+    if (OWN.test(location.hash)) return location.hash;
+    var asked = ASKED.exec(location.search);
+    if (asked) return '#' + asked[2];
+    var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    var at = nav ? nav.name.indexOf('#') : -1;
+    var hash = at === -1 ? '' : nav.name.slice(at);
+    return OWN.test(hash) && location.hash === hash.replace(/~.*$/, '') ? hash : '';
+  })();
+
   var state = {
+    own: null,         // the scenario of the guide on screen
+    ownSeen: false,    // the page reached the repository of that scenario
+    ownSmall: false,   // its panel is folded
+    pending: arrival,  // the hash of a scenario that waits for the data
     mode: 'completa',
     fichas: [],        // data/fichas.json, as loaded
     escenarios: [],    // data/escenarios.json, as loaded
@@ -84,9 +108,9 @@
     });
   }
 
-  function setMode(mode) {
+  function setMode(mode, keep) {
     state.mode = mode === 'defensa' ? 'defensa' : 'completa';
-    saveMode(state.mode);
+    if (keep !== false) saveMode(state.mode);
     $$('.def-mode__opt').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-def-mode') === state.mode ? 'true' : 'false');
     });
@@ -123,7 +147,7 @@
     if (!cv) return;
     var ids = state.conFicha[currentRepo()] || {};
     var any = Object.keys(ids).length > 0;
-    var on = state.mode === 'defensa' && any;
+    var on = state.mode === 'defensa' && any && !state.own;
     cv.classList.toggle('def-on', on);
     $$('#boxes .box[data-id]').forEach(function (g) {
       var has = on && Object.prototype.hasOwnProperty.call(ids, g.getAttribute('data-id'));
@@ -194,11 +218,12 @@
   function paintPanel() {
     var body = $('#p-body');
     if (!body) return;
+    paintScenarioText(body);
     var chosen = state.mode === 'defensa' ? $('#boxes .box.sel[data-id]') : null;
     var repo = currentRepo();
     var ids = chosen ? (state.conFicha[repo] || {})[chosen.getAttribute('data-id')] : null;
     var key = ids ? repo + '-' + chosen.getAttribute('data-id') : '';
-    var old = $('.def-panel', body);
+    var old = $('.def-panel:not(.def-scen)', body);
     if (old && old.getAttribute('data-def-key') === key) return;
     if (old) body.removeChild(old);
     if (!ids) return;
@@ -217,11 +242,170 @@
     body.insertBefore(section, body.firstChild);
   }
 
+  // ------------------------------------------------- scenarios in Spanish --
+  // `name` inside a text becomes code.
+  function rich(v) { return esc(v).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+
+  function listHtml(items) {
+    return '<ul>' + items.map(function (x) { return '<li>' + rich(x) + '</li>'; }).join('') + '</ul>';
+  }
+
+  function summaryHtml(s) {
+    return '<p><b>Qué se pide.</b> ' + rich(s.pide) + '</p>' +
+      '<p><b>Qué demuestra.</b> ' + rich(s.principio) + '</p>' +
+      '<p><b>Respuesta corta.</b> ' + rich(s.respuesta) + '</p>' +
+      '<p><b>Qué pruebas cambian.</b></p>' + listHtml(s.pruebas);
+  }
+
+  function openLink(s) {
+    return '<a class="def-open" href="../index.html#escenario-' + esc(s.id) + '">Abrir el escenario completo</a>';
+  }
+
+  // The explanation at the top of the panel of a scenario of the page, in «Defensa».
+  function paintScenarioText(body) {
+    var id = document.documentElement.dataset.scenario;
+    var st = $('#p-st');
+    var shown = state.mode === 'defensa' && id && st && st.textContent.trim() === 'Scenario';
+    var hash = currentRepo() + '~' + id;
+    var s = shown ? state.escenarios.filter(function (x) { return x.boton.hash === hash; })[0] : null;
+    var old = $('.def-scen', body);
+    if (old && s && old.getAttribute('data-def-key') === hash) return;
+    if (old) body.removeChild(old);
+    if (!s) return;
+    var section = document.createElement('section');
+    section.className = 'def-panel def-scen';
+    section.setAttribute('data-def-key', hash);
+    section.setAttribute('lang', 'es');
+    section.setAttribute('aria-label', 'Para la defensa');
+    section.innerHTML = '<p class="def-panel__label">Para la defensa</p>' + summaryHtml(s) + openLink(s);
+    body.insertBefore(section, body.firstChild);
+  }
+
+  // ---------------------------------------------- scenarios of the guide --
+  function findOwn(hash) {
+    return state.escenarios.filter(function (s) { return '#' + s.boton.hash === hash; })[0] || null;
+  }
+
+  function showPending() {
+    if (!state.pending || !state.escenarios.length) return;
+    var s = findOwn(state.pending);
+    state.pending = '';
+    if (!s) return;
+    closeOwn();
+    state.own = s;
+    state.ownSeen = false;
+    state.ownSmall = false;
+    paint();
+    paintOwn();
+  }
+
+  function closeOwn() {
+    var panel = $('#def-own');
+    if (panel) panel.parentNode.removeChild(panel);
+    makeRoom(false);
+    if (!state.own) return;
+    state.own = null;
+    // A reload must not bring the closed scenario back.
+    if (ASKED.test(location.search)) {
+      var query = location.search.replace(ASKED, '$1').replace(/[?&]$/, '');
+      try { history.replaceState(null, '', location.pathname + query + location.hash); } catch (e) { /* the address stays */ }
+    }
+    var app = $('#app');
+    var side = $('#panel');
+    if (app && side && side.hidden) app.classList.remove('has-sheet');
+    paint();
+    paintOwn();
+  }
+
+  // The page fits its diagram beside its own panel only. While the panel of the guide shows on a wide
+  // screen, the stage gives it that width, so no class hides behind it.
+  function makeRoom(wanted) {
+    var stage = $('#stage');
+    if (stage) stage.classList.toggle('def-room', wanted);
+  }
+  function refit() {
+    var fit = $('#fit');
+    if (fit) fit.click();
+  }
+
+  function buildOwn(s) {
+    var panel = document.createElement('aside');
+    panel.id = 'def-own';
+    panel.className = 'def-own';
+    panel.setAttribute('lang', 'es');
+    panel.setAttribute('aria-labelledby', 'def-own-name');
+    var n = s.clases.length;
+    panel.innerHTML =
+      '<div class="def-own__head"><div>' +
+        '<p class="def-panel__label">Escenario para la defensa · ' + (s.repo === 'api' ? 'API' : 'App') + '</p>' +
+        '<h2 id="def-own-name">' + rich(s.titulo) + '</h2>' +
+      '</div>' +
+      '<button type="button" class="def-own__btn" data-def-fold aria-expanded="true">Ver el diagrama</button>' +
+      '<button type="button" class="def-own__btn" data-def-close aria-label="Cerrar el escenario">✕</button></div>' +
+      '<div class="def-own__body">' +
+        '<p class="def-panel__label">' + (n === 1 ? '1 clase resaltada' : n + ' clases resaltadas') + ' · toca una para ir a ella</p>' +
+        '<div class="def-own__classes">' + s.clases.map(function (c) {
+          return '<a href="#' + s.repo + '-' + esc(c) + '">' + esc(c) + '</a>';
+        }).join('') + '</div>' +
+        summaryHtml(s) +
+        (s.crea.length ? '<p><b>Qué se crea.</b></p>' + listHtml(s.crea.map(function (x) { return '`' + x.nombre + '`: ' + x.nota; })) : '') +
+        '<p><b>Qué se edita.</b></p>' + listHtml(s.edita.map(function (x) { return '`' + x.ruta + '`: ' + x.cambio; })) +
+        openLink(s) +
+      '</div>';
+    // The panel sits on the stage: keep its touches and its wheel away from the pan and zoom of the page.
+    ['pointerdown', 'wheel', 'touchstart', 'touchmove', 'dblclick', 'keydown'].forEach(function (type) {
+      panel.addEventListener(type, function (ev) { ev.stopPropagation(); }, { passive: true });
+    });
+    panel.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      // A class is about to be chosen: the page measures its stage without the room of this panel.
+      if (ev.target.closest('.def-own__classes a')) { makeRoom(false); return; }
+      if (ev.target.closest('[data-def-close]')) { closeOwn(); refit(); return; }
+      if (ev.target.closest('[data-def-fold]')) { state.ownSmall = !state.ownSmall; paintOwn(); }
+    });
+    return panel;
+  }
+
+  // Lights the classes of the scenario of the guide and keeps its panel up to date. It leaves when the
+  // reader changes of repository or picks a scenario of the page, and it steps aside for a chosen class.
+  function paintOwn() {
+    var cv = $('#cv');
+    var s = state.own;
+    if (cv) cv.classList.toggle('def-sc', !!s);
+    $$('#boxes .box[data-id]').forEach(function (g) {
+      var hit = !!s && s.clases.indexOf(g.getAttribute('data-id')) !== -1;
+      g.classList.toggle('def-hit', hit);
+      g.classList.toggle('def-miss', !!s && !hit);
+    });
+    if (!s) return;
+    var root = document.documentElement.dataset;
+    if (!root.ready) return;
+    var here = root.repo === s.repo && !root.scenario;
+    if (here) state.ownSeen = true;
+    else if (state.ownSeen) { closeOwn(); return; }
+    else return;
+    var stage = $('#stage');
+    if (!stage) return;
+    var panel = $('#def-own');
+    var fresh = !panel;
+    if (fresh) { panel = buildOwn(s); stage.appendChild(panel); }
+    var chosen = !!$('#boxes .box.sel[data-id]');
+    makeRoom(!chosen);
+    if (fresh && !chosen) refit();
+    panel.hidden = chosen;
+    panel.classList.toggle('def-small', state.ownSmall);
+    var fold = $('[data-def-fold]', panel);
+    fold.textContent = state.ownSmall ? 'Ver la explicación' : 'Ver el diagrama';
+    fold.setAttribute('aria-expanded', String(!state.ownSmall));
+    var app = $('#app');
+    if (app && !chosen) app.classList.add('has-sheet');
+  }
+
   var queued = false;
   function schedule() {
     if (queued) return;
     queued = true;
-    (window.requestAnimationFrame || setTimeout)(function () { queued = false; translate(); paint(); paintPanel(); });
+    (window.requestAnimationFrame || setTimeout)(function () { queued = false; translate(); paint(); paintPanel(); paintOwn(); });
   }
 
   // The page redraws the boxes when the repository, the scenario or the density changes,
@@ -229,6 +413,9 @@
   function watch() {
     var boxes = $('#boxes');
     if (boxes) new MutationObserver(schedule).observe(boxes, { childList: true });
+    // A choice of the page shows or hides its own panel: the panel of the guide follows.
+    var side = $('#panel');
+    if (side) new MutationObserver(schedule).observe(side, { attributes: true, attributeFilter: ['hidden'] });
     var sc = $('#sc');
     if (sc) new MutationObserver(schedule).observe(sc, { childList: true });
     var body = $('#p-body');
@@ -245,10 +432,21 @@
 
   function listOf(d, key) { return Array.isArray(d) ? d : d && Array.isArray(d[key]) ? d[key] : []; }
 
+  // Before the page's own listener: a hash of the guide becomes the plain hash of its repository.
+  window.addEventListener('hashchange', function (ev) {
+    var m = OWN.exec(location.hash);
+    if (!m) return;
+    ev.stopImmediatePropagation();
+    state.pending = location.hash;
+    location.hash = '#' + m[1];
+    showPending();
+  }, true);
+
   function start() {
     buildStrip();
     translate();
-    setMode(readMode());
+    if (/[?&]modo=defensa(&|$)/.test(location.search)) setMode('defensa', false);
+    else setMode(readMode());
     watch();
     Promise.all([loadJson('../data/fichas.json'), loadJson('../data/escenarios.json')]).then(function (r) {
       state.fichas = listOf(r[0], 'fichas');
@@ -256,6 +454,7 @@
       state.conFicha = indexFichas(state.fichas);
       paint();
       paintPanel();
+      showPending();
     });
   }
 

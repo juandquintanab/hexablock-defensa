@@ -1,0 +1,2460 @@
+{
+ "grupos": [
+  "Los siete base",
+  "¿Y si les pido…?",
+  "Las tres variaciones del jurado"
+ ],
+ "escenarios": [
+  {
+   "id": "quinto-juego",
+   "grupo": "Los siete base",
+   "repo": "app",
+   "titulo": "Un quinto juego: Hexa Fill",
+   "pide": "«Agréguenle un juego nuevo», por ejemplo el que nombra el enunciado: pintar celdas con restricciones. Sus reglas no están diseñadas: los nombres `Fill` son de ejemplo.",
+   "oscar": "fifth-variant",
+   "pasos": [
+    {
+     "texto": "Creo la carpeta del juego. Solo puede importar el motor, lo compartido y sus propios archivos.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Escribo sus tres tipos: la celda `FillCell`, la jugada `FillMove` y el estado `FillState`, que implementa `BoardState`.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Escribo las reglas: `FillRules` extiende `BaseGameRules` y llena los pasos del turno. `playTurn()` no se toca.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Escribo el puntaje: `FillScoring` implementa `IScoringPolicy`.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Escribo la fábrica: `FillFactory` implementa `IVariantFactory` y crea todas las piezas del juego.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Si tiene niveles: `FillLevel`, `FillLevelBuilder`, un lector de su archivo y un archivo por nivel.",
+     "ruta": "src/adapters/levels/",
+     "capa": 3
+    },
+    {
+     "texto": "Si cuenta para logros: un evento propio que implementa `CountsForAchievements`.",
+     "ruta": "src/domain/variants/hexa-fill/",
+     "capa": 1
+    },
+    {
+     "texto": "Escribo sus traductores: `FillStateMapper`, `FillMoveMapper` y `FillMoveCodec` para la partida guardada.",
+     "ruta": "src/adapters/",
+     "capa": 3
+    },
+    {
+     "texto": "Escribo lo que se ve: `FillCellRenderer` y `FillControls`.",
+     "ruta": "src/infrastructure/ui/",
+     "capa": 4
+    },
+    {
+     "texto": "Lo registro: una entrada en `registeredGames()` y su nombre en los textos en español y en inglés.",
+     "ruta": "src/infrastructure/registered-games.ts",
+     "capa": 4
+    },
+    {
+     "texto": "Agrego una partida guardada de prueba que se reproduce hasta un tablero conocido.",
+     "ruta": "test/fixtures/saved-games/",
+     "capa": 0
+    },
+    {
+     "texto": "Pruebo sus reglas en una suite propia. Las pruebas del motor y de los otros juegos no cambian.",
+     "ruta": "test/application/",
+     "capa": 0
+    }
+   ],
+   "registro": {
+    "texto": "El paso del registro: el motor nunca pregunta qué juego es, así que en un solo lugar hay que emparejar el id `hexa-fill` con su fábrica, sus piezas de pantalla, su color de mundo y su `GameKind`. Vive en la capa 4 porque es configuración, junto a la raíz de composición. `registered()` comprueba que la fábrica es la de ese id y `GameRegistry` que no haya dos iguales. Es la única lista que se edita, además de los textos.",
+    "ficha": "capas-registro-juegos"
+   },
+   "crea": [
+    {
+     "nombre": "FillCell, FillMove, FillState",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-fill/",
+     "nota": "La celda, la jugada y el estado con su foto `FillSnapshot`.",
+     "existe": false
+    },
+    {
+     "nombre": "FillRules",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-fill/fill-rules.ts",
+     "nota": "Extiende `BaseGameRules`.",
+     "existe": false
+    },
+    {
+     "nombre": "FillScoring",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-fill/fill-scoring.ts",
+     "nota": "Implementa `IScoringPolicy`.",
+     "existe": false
+    },
+    {
+     "nombre": "FillFactory",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-fill/fill-factory.ts",
+     "nota": "Implementa `IVariantFactory`.",
+     "existe": false
+    },
+    {
+     "nombre": "FillStateMapper, FillMoveMapper, FillMoveCodec",
+     "capa": 3,
+     "ruta": "src/adapters/",
+     "nota": "Del estado a la pantalla, del toque a la jugada y de la jugada al texto guardado.",
+     "existe": true
+    },
+    {
+     "nombre": "FillCellRenderer",
+     "capa": 4,
+     "ruta": "src/infrastructure/board/fill-cell-renderer.tsx",
+     "nota": "Implementa `CellRenderer`.",
+     "existe": false
+    },
+    {
+     "nombre": "FillControls",
+     "capa": 4,
+     "ruta": "src/infrastructure/ui/fill-controls.tsx",
+     "nota": "Implementa `MoveControls`.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "cambio": "Una entrada en `registeredGames()`.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "Nombre, lugar en el mapa y tarjeta del juego, bajo `game.hexa-fill`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "Lo mismo en inglés.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/ui/world-map.tsx",
+     "cambio": "Solo por ser el quinto mundo: el mapa dibuja cuatro y hay que agregar sus piedras al camino.",
+     "capa": 4,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "Todo `src/domain/engine/`: `GameEngine`, `GameFactory`, `BaseGameRules`, `Board`",
+    "Las carpetas de los otros cuatro juegos",
+    "Todo `src/application/`: `ApplyMove`, los puertos, los aspectos",
+    "`GamePresenter`, `HomePresenter`, `CompositionRoot`, `GameRegistry`"
+   ],
+   "pruebas": [
+    "Nuevas: la suite de reglas de Hexa Fill con su Testing API y sus Object Mother de jugadas, como las que ya tienen los otros juegos, y `test/fixtures/saved-games/hexa-fill.json`.",
+    "Las de los otros juegos no cambian: ninguna importa nada de `hexa-fill` y su código no se tocó.",
+    "Hay pruebas que recorren la lista de los cuatro juegos, como `test/infrastructure/composition-root.test.ts`: revísenlas al registrar el quinto."
+   ],
+   "principio": "OCP: se extiende agregando clases, sin modificar el motor.",
+   "respuesta": "Agrego una carpeta con celda, jugada, estado, reglas, puntaje y fábrica, sus traductores y su pantalla, y lo registro en una lista. El motor no cambia porque solo conoce contratos; la alternativa, un `if` por juego dentro del motor, obligaba a editarlo y volver a probarlo en cada juego nuevo.",
+   "honesto": "Se edita algo fuera de las carpetas nuevas: el registro, los textos y, por ser el quinto, el mapa de mundos. Con logros o niveles, también `registered-achievements.ts` o `bundled-level-repository.ts`.",
+   "fichas": [
+    "capas-registro-juegos",
+    "gen-variant-factory",
+    "pat-template-method"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "IVariantFactory",
+       "n": "IVariantFactory",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "BaseGameRules",
+       "n": "BaseGameRules",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "FillFactory",
+       "n": "FillFactory",
+       "k": "nuevo"
+      },
+      {
+       "id": "FillRules",
+       "n": "FillRules",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "IScoringPolicy",
+       "n": "IScoringPolicy",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "BoardState",
+       "n": "BoardState",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "FillScoring",
+       "n": "FillScoring",
+       "k": "nuevo"
+      },
+      {
+       "id": "FillState",
+       "n": "FillState",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "registeredGames",
+       "n": "registeredGames()",
+       "k": "editado",
+       "sub": "registro"
+      },
+      {
+       "id": "GameEngine",
+       "n": "GameEngine",
+       "k": "intacto",
+       "sub": "motor"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "FillFactory",
+      "a": "IVariantFactory",
+      "tipo": "implementa"
+     },
+     {
+      "de": "FillRules",
+      "a": "BaseGameRules",
+      "tipo": "extiende"
+     },
+     {
+      "de": "FillScoring",
+      "a": "IScoringPolicy",
+      "tipo": "implementa"
+     },
+     {
+      "de": "FillState",
+      "a": "BoardState",
+      "tipo": "implementa"
+     }
+    ],
+    "nota": "La fábrica nueva crea las reglas, el puntaje y el estado. El registro la nombra; el motor no."
+   },
+   "numero": 1,
+   "boton": {
+    "hash": "app~fifth-variant",
+    "texto": "Ver en el diagrama"
+   },
+   "clases": []
+  },
+  {
+   "id": "geometria-3d",
+   "grupo": "Los siete base",
+   "repo": "app",
+   "titulo": "Una geometría nueva: un tablero 3D",
+   "pide": "«¿Y si el tablero fuera en 3D?» El profesor lo nombró en clase.",
+   "oscar": "new-geometry",
+   "crea": [
+    {
+     "nombre": "Coord3D, Topology3D",
+     "capa": 1,
+     "ruta": "src/domain/engine/geometry/topology-3d.ts",
+     "nota": "La coordenada y la vecindad: implementa `GridTopology`.",
+     "existe": false
+    },
+    {
+     "nombre": "Geometry3D",
+     "capa": 1,
+     "ruta": "src/domain/engine/geometry/geometry-3d.ts",
+     "nota": "Implementa `GeometryFactory`: crea coordenadas, topología y formas de pieza.",
+     "existe": false
+    },
+    {
+     "nombre": "Layout3D",
+     "capa": 3,
+     "ruta": "src/adapters/board/layout-3d.ts",
+     "nota": "Implementa `BoardLayout`: dónde se dibuja cada casilla.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/domain/shared/topology-id.ts",
+     "cambio": "Una instancia más en el conjunto cerrado de `TopologyId`.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "cambio": "Una entrada en `boardFigures()`.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "El nombre de la figura, bajo `figure.<id>`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "El mismo nombre en inglés.",
+     "capa": 3,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`GameEngine` y `BoardBuilder`",
+    "Las cuatro fábricas de variante y sus reglas",
+    "`ApplyMove` y los demás casos de uso"
+   ],
+   "pruebas": [
+    "Nuevas: las de la topología y la geometría 3D, y sus Object Mother de coordenadas.",
+    "Las de los juegos no cambian: corren sobre las figuras que ya existen y las reglas preguntan los vecinos a la topología."
+   ],
+   "principio": "Abstract Factory y DIP: las reglas dependen de `GridTopology`, no de una figura.",
+   "respuesta": "Una geometría es una familia: coordenada, topología y formas. Agrego esa familia y una forma de dibujarla. Las reglas no cambian porque preguntan los vecinos; atar el tablero al hexágono habría obligado a reescribirlas.",
+   "honesto": "El motor queda listo, la pantalla no tanto: dibujar y arrastrar en 3D puede pedir cambios en el tablero visual (capa 4). No está probado.",
+   "fichas": [
+    "gen-board",
+    "pat-abstract-factory"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "GeometryFactory",
+       "n": "GeometryFactory",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "GridTopology",
+       "n": "GridTopology",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "Geometry3D",
+       "n": "Geometry3D",
+       "k": "nuevo"
+      },
+      {
+       "id": "Topology3D",
+       "n": "Topology3D",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "BoardLayout",
+       "n": "BoardLayout",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "registeredGames",
+       "n": "boardFigures()",
+       "k": "editado",
+       "sub": "registro"
+      }
+     ],
+     [
+      {
+       "id": "Layout3D",
+       "n": "Layout3D",
+       "k": "nuevo"
+      },
+      {
+       "id": "BoardBuilder",
+       "n": "BoardBuilder",
+       "k": "intacto",
+       "sub": "arma el tablero"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "Geometry3D",
+      "a": "GeometryFactory",
+      "tipo": "implementa"
+     },
+     {
+      "de": "Topology3D",
+      "a": "GridTopology",
+      "tipo": "implementa"
+     },
+     {
+      "de": "Layout3D",
+      "a": "BoardLayout",
+      "tipo": "implementa"
+     }
+    ]
+   },
+   "numero": 2,
+   "boton": {
+    "hash": "app~new-geometry",
+    "texto": "Ver en el diagrama"
+   },
+   "clases": []
+  },
+  {
+   "id": "mongodb",
+   "grupo": "Los siete base",
+   "repo": "api",
+   "titulo": "Otra base de datos: MongoDB",
+   "pide": "«Cambien PostgreSQL por MongoDB.»",
+   "oscar": "database-engine",
+   "crea": [
+    {
+     "nombre": "MongoUserRepository",
+     "capa": 3,
+     "ruta": "src/adapters/persistence/mongo-user-repository.ts",
+     "nota": "Implementa el puerto `UserRepository`.",
+     "existe": false
+    },
+    {
+     "nombre": "MongoProgressRepository",
+     "capa": 3,
+     "ruta": "src/adapters/persistence/mongo-progress-repository.ts",
+     "nota": "Implementa `ProgressRepository`.",
+     "existe": false
+    },
+    {
+     "nombre": "MongoLevelRepository",
+     "capa": 3,
+     "ruta": "src/adapters/persistence/mongo-level-repository.ts",
+     "nota": "Implementa `LevelRepository`.",
+     "existe": false
+    },
+    {
+     "nombre": "MongoGlobalBoardReader, MongoLevelBoardReader",
+     "capa": 3,
+     "ruta": "src/adapters/persistence/",
+     "nota": "Las dos lecturas del ranking.",
+     "existe": true
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/app.module.ts",
+     "cambio": "Los proveedores de repositorios y lectores construyen los adaptadores de Mongo.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/database/database.module.ts",
+     "cambio": "El proveedor de la base abre la conexión a MongoDB.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/database/connection.ts",
+     "cambio": "La conexión y el tipo `Database`.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": ".dependency-cruiser.cjs",
+     "cambio": "La regla de persistencia permite el paquete de MongoDB.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El dominio: `PlayerProgress`, `User`, `LevelDefinition`",
+    "Los casos de uso y los aspectos",
+    "Los controladores HTTP"
+   ],
+   "pruebas": [
+    "Nuevas: ninguna de dominio ni de casos de uso; para la traducción a documentos, las de sus mappers.",
+    "Las que hay no cambian: usan repositorios en memoria detrás de los mismos puertos y ninguna se conecta a una base."
+   ],
+   "principio": "DIP: la aplicación define el puerto y la base de datos es un detalle que lo implementa.",
+   "respuesta": "Escribo un adaptador por cada puerto y cambio el cableado en `AppModule`. El dominio y los casos de uso no se enteran; si usaran Drizzle directamente, habría que reescribirlos.",
+   "honesto": "Ninguna prueba ejercita las consultas reales, así que los adaptadores nuevos habría que verificarlos aparte. También habría que migrar los datos.",
+   "fichas": [
+    "capas-puerto-progreso",
+    "pruebas-sin-bd"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "UserRepository",
+       "n": "UserRepository",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "ProgressRepository",
+       "n": "ProgressRepository",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "MongoUserRepository",
+       "n": "MongoUserRepository",
+       "k": "nuevo"
+      },
+      {
+       "id": "MongoProgressRepository",
+       "n": "MongoProgressRepository",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "LevelRepository",
+       "n": "LevelRepository",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "GlobalBoardReader",
+       "n": "GlobalBoardReader",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "MongoLevelRepository",
+       "n": "MongoLevelRepository",
+       "k": "nuevo"
+      },
+      {
+       "id": "MongoGlobalBoardReader",
+       "n": "MongoGlobalBoardReader",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "AppModule",
+       "n": "AppModule",
+       "k": "editado",
+       "sub": "cableado"
+      },
+      {
+       "id": "SyncProgressUseCase",
+       "n": "SyncProgressUseCase",
+       "k": "intacto",
+       "sub": "caso de uso"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "MongoUserRepository",
+      "a": "UserRepository",
+      "tipo": "implementa"
+     },
+     {
+      "de": "MongoProgressRepository",
+      "a": "ProgressRepository",
+      "tipo": "implementa"
+     },
+     {
+      "de": "MongoLevelRepository",
+      "a": "LevelRepository",
+      "tipo": "implementa"
+     },
+     {
+      "de": "MongoGlobalBoardReader",
+      "a": "GlobalBoardReader",
+      "tipo": "implementa"
+     }
+    ],
+    "nota": "`MongoLevelBoardReader` hace lo mismo con `LevelBoardReader`."
+   },
+   "numero": 3,
+   "boton": {
+    "hash": "api~database-engine",
+    "texto": "Ver en el diagrama"
+   },
+   "clases": []
+  },
+  {
+   "id": "rpc",
+   "grupo": "Los siete base",
+   "repo": "api",
+   "titulo": "Un segundo protocolo: RPC junto a HTTP",
+   "pide": "«Además de HTTP, atiendan llamadas RPC.»",
+   "oscar": "second-protocol",
+   "crea": [
+    {
+     "nombre": "AuthRpcHandler, ProgressRpcHandler",
+     "capa": 3,
+     "ruta": "src/adapters/rpc/",
+     "nota": "Traducen la llamada RPC al caso de uso y la respuesta de vuelta.",
+     "existe": false
+    },
+    {
+     "nombre": "LevelsRpcHandler, LeaderboardRpcHandler, HealthRpcHandler",
+     "capa": 3,
+     "ruta": "src/adapters/rpc/",
+     "nota": "Uno por cada controlador que ya existe.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/app.module.ts",
+     "cambio": "Registra los manejadores RPC junto a los controladores.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/main.ts",
+     "cambio": "Arranca el segundo receptor junto al servidor HTTP.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": ".dependency-cruiser.cjs",
+     "cambio": "Una regla para `src/adapters/rpc/` antes de que importe su biblioteca.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El dominio",
+    "Los casos de uso y sus puertos de entrada",
+    "Los aspectos: la sesión y la bitácora envuelven igual",
+    "Los controladores HTTP"
+   ],
+   "pruebas": [
+    "Nuevas: una Testing API de los manejadores RPC, como las de HTTP en `test/support/testing-api/http/`.",
+    "Las de casos de uso no cambian: no saben quién los llama."
+   ],
+   "principio": "OCP y puertos de entrada: un caso de uso se puede llamar desde cualquier borde.",
+   "respuesta": "El caso de uso es el puerto de entrada, así que agrego otro traductor a su lado. No copio reglas: si la validación viviera en el controlador, tendría que repetirla en el manejador RPC.",
+   "fichas": [
+    "aop-use-case",
+    "aop-orden-aspectos"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "ProtectedSyncProgress",
+       "n": "ProtectedSyncProgress",
+       "k": "intacto",
+       "ext": true,
+       "sub": "puerto"
+      },
+      {
+       "id": "ProtectedGetProgress",
+       "n": "ProtectedGetProgress",
+       "k": "intacto",
+       "ext": true,
+       "sub": "puerto"
+      }
+     ],
+     [
+      {
+       "id": "ProgressController",
+       "n": "ProgressController",
+       "k": "intacto",
+       "sub": "HTTP"
+      },
+      {
+       "id": "ProgressRpcHandler",
+       "n": "ProgressRpcHandler",
+       "k": "nuevo",
+       "sub": "RPC"
+      }
+     ],
+     [
+      {
+       "id": "AppModule",
+       "n": "AppModule",
+       "k": "editado",
+       "sub": "cableado"
+      },
+      {
+       "id": "AuthRpcHandler",
+       "n": "AuthRpcHandler",
+       "k": "nuevo",
+       "sub": "y tres más"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "ProgressController",
+      "a": "ProtectedSyncProgress",
+      "tipo": "usa"
+     },
+     {
+      "de": "ProgressRpcHandler",
+      "a": "ProtectedGetProgress",
+      "tipo": "usa"
+     },
+     {
+      "de": "ProgressRpcHandler",
+      "a": "ProtectedSyncProgress",
+      "tipo": "usa"
+     }
+    ],
+    "nota": "Los dos bordes llaman al mismo puerto, que ya viene envuelto en sus aspectos."
+   },
+   "numero": 4,
+   "boton": {
+    "hash": "api~second-protocol",
+    "texto": "Ver en el diagrama"
+   },
+   "clases": []
+  },
+  {
+   "id": "otro-framework",
+   "grupo": "Los siete base",
+   "repo": "api",
+   "titulo": "Otro framework web en lugar de Nest",
+   "pide": "«Saquen NestJS y usen otro framework.»",
+   "oscar": "web-framework",
+   "crea": [],
+   "edita": [
+    {
+     "ruta": "src/adapters/http/",
+     "cambio": "Controladores, DTO y filtro de errores con las herramientas del framework nuevo.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/logging/nest-logger.ts",
+     "cambio": "El logger del framework nuevo.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/jwt/jwt-token-issuer.ts",
+     "cambio": "Firma y verifica el token sin `@nestjs/jwt`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/app.module.ts",
+     "cambio": "El cableado de puertos con el contenedor nuevo.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/http-app.ts",
+     "cambio": "La configuración de la app HTTP.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/database/",
+     "cambio": "El proveedor y el cierre de la conexión.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/auth/auth-config.ts",
+     "cambio": "El servicio de JWT.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/main.ts",
+     "cambio": "El arranque.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "package.json",
+     "cambio": "Los paquetes nuevos en lugar de `@nestjs/*`.",
+     "capa": 0,
+     "existe": true
+    },
+    {
+     "ruta": ".dependency-cruiser.cjs",
+     "cambio": "Las reglas que nombran los paquetes permitidos.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "Todo `src/domain/`",
+    "Todo `src/application/`: casos de uso, puertos y aspectos",
+    "Los repositorios Drizzle"
+   ],
+   "pruebas": [
+    "Cambian las que entran por HTTP (`test/support/testing-api/http/`) y las de contrato se vuelven a correr.",
+    "Las de dominio y casos de uso no cambian: ninguna importa Nest."
+   ],
+   "principio": "Regla de dependencia: el framework está en el círculo de afuera.",
+   "respuesta": "Se cambia solo lo de afuera, capas 3 y 4. Por eso los aspectos son clases propias y no interceptores de Nest: con interceptores, también habría que reescribir lo transversal.",
+   "honesto": "Son muchos archivos: el framework es caro de cambiar aunque el núcleo no se mueva. La arquitectura favorece el cambio, no lo hace gratis.",
+   "fichas": [
+    "aop-use-case-aspect",
+    "capas-gate-arquitectura"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "AuthController",
+       "n": "Controladores",
+       "k": "editado",
+       "sub": "HTTP"
+      },
+      {
+       "id": "LoggingAspect",
+       "n": "LoggingAspect",
+       "k": "intacto",
+       "sub": "aspecto"
+      }
+     ],
+     [
+      {
+       "id": "Login",
+       "n": "Login",
+       "k": "intacto",
+       "ext": true,
+       "sub": "puerto de entrada"
+      },
+      {
+       "id": "Logger",
+       "n": "Logger",
+       "k": "intacto",
+       "ext": true,
+       "sub": "puerto"
+      }
+     ],
+     [
+      {
+       "id": "AppModule",
+       "n": "AppModule",
+       "k": "editado",
+       "sub": "cableado"
+      },
+      {
+       "id": "NestLogger",
+       "n": "NestLogger",
+       "k": "editado",
+       "sub": "logger"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "AuthController",
+      "a": "Login",
+      "tipo": "usa"
+     },
+     {
+      "de": "NestLogger",
+      "a": "Logger",
+      "tipo": "implementa"
+     },
+     {
+      "de": "LoggingAspect",
+      "a": "Logger",
+      "tipo": "usa"
+     }
+    ],
+    "nota": "Lo amarillo está afuera; los puertos y los aspectos no se tocan."
+   },
+   "numero": 5,
+   "boton": {
+    "hash": "api~web-framework",
+    "texto": "Ver en el diagrama"
+   },
+   "clases": []
+  },
+  {
+   "id": "aspecto-cache",
+   "grupo": "Los siete base",
+   "repo": "app",
+   "titulo": "Un aspecto nuevo: caché del ranking",
+   "pide": "«Que el ranking no llame al backend cada vez que se abre.»",
+   "crea": [
+    {
+     "nombre": "CachingAspect",
+     "capa": 2,
+     "ruta": "src/application/aspects/caching-aspect.ts",
+     "nota": "Extiende `UseCaseAspect`: guarda las respuestas buenas un tiempo y las devuelve sin llamar al caso de uso. Lee la hora con el `Clock` del motor.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/leaderboard-use-cases.ts",
+     "cambio": "Una línea en la lista de aspectos que recibe `decorate()`, después del de sesión.",
+     "capa": 4,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`GetGlobalLeaderboard` y `GetLevelLeaderboard`",
+    "`LeaderboardGateway` y su adaptador HTTP",
+    "La pantalla del ranking",
+    "`decorate()`: ya acepta una lista de aspectos"
+   ],
+   "pruebas": [
+    "Nueva: `test/support/testing-api/aspects/caching-aspect-testing-api.ts` y su prueba, como la de `LoggingAspect`, con el doble `FixedUseCase` y `ManualClock`.",
+    "Las de los casos de uso no cambian: se prueban sin aspectos o con los que ya tienen."
+   ],
+   "principio": "Decorator y SRP: lo transversal se agrega por fuera del caso de uso.",
+   "respuesta": "Es un aspecto más. El orden es bitácora, sesión, caché y caso de uso: la bitácora por fuera registra también lo que sale de la caché, y la sesión antes para que alguien sin sesión no reciba el ranking guardado. Meter la caché en el caso de uso o en el gateway mezclaba responsabilidades.",
+   "honesto": "El aspecto no puede leer el `GameId` (en la aplicación no se llama `deliverTo()`), así que compara las peticiones con `equals()`. Habría que vaciar la caché al cerrar sesión. En el backend sería la misma idea, con una línea en el cableado de `AppModule`.",
+   "fichas": [
+    "aop-use-case-aspect",
+    "aop-orden-aspectos",
+    "aop-logging-aspect"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "UseCaseAspect",
+       "n": "UseCaseAspect",
+       "k": "intacto",
+       "ext": true,
+       "sub": "base"
+      }
+     ],
+     [
+      {
+       "id": "LoggingAspect",
+       "n": "LoggingAspect",
+       "k": "intacto",
+       "sub": "1.º por fuera"
+      },
+      {
+       "id": "SessionAspect",
+       "n": "SessionAspect",
+       "k": "intacto",
+       "sub": "2.º"
+      }
+     ],
+     [
+      {
+       "id": "CachingAspect",
+       "n": "CachingAspect",
+       "k": "nuevo",
+       "sub": "3.º"
+      },
+      {
+       "id": "decorate",
+       "n": "decorate()",
+       "k": "intacto",
+       "sub": "arma la cadena"
+      }
+     ],
+     [
+      {
+       "id": "GetGlobalLeaderboard",
+       "n": "GetGlobalLeaderboard",
+       "k": "intacto",
+       "sub": "caso de uso"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "LoggingAspect",
+      "a": "UseCaseAspect",
+      "tipo": "extiende"
+     },
+     {
+      "de": "SessionAspect",
+      "a": "UseCaseAspect",
+      "tipo": "extiende"
+     },
+     {
+      "de": "CachingAspect",
+      "a": "GetGlobalLeaderboard",
+      "tipo": "usa"
+     }
+    ],
+    "nota": "`CachingAspect` también extiende `UseCaseAspect` y envuelve al caso de uso."
+   },
+   "numero": 6,
+   "boton": {
+    "hash": "app~defensa-aspecto",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "UseCaseAspect",
+    "LoggingAspect",
+    "SessionAspect",
+    "decorate",
+    "GetGlobalLeaderboard",
+    "GetLevelLeaderboard"
+   ]
+  },
+  {
+   "id": "almacenamiento",
+   "grupo": "Los siete base",
+   "repo": "app",
+   "titulo": "Cambiar el almacenamiento del teléfono",
+   "pide": "«Ya no usen AsyncStorage: guarden en SQLite, o en otra librería.»",
+   "crea": [
+    {
+     "nombre": "SqliteKeyValueStore",
+     "capa": 4,
+     "ruta": "src/infrastructure/sqlite-key-value-store.ts",
+     "nota": "Un driver nuevo que implementa `KeyValueStore`.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/root-provider.tsx",
+     "cambio": "Una línea: el `store` que recibe la raíz de composición.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "package.json",
+     "cambio": "El paquete nuevo.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`LocalProgressRepository`, `LocalSettingsStore` y los demás repositorios locales",
+    "Los puertos y los casos de uso",
+    "`CompositionRoot`: recibe un `KeyValueStore`, no le importa cuál"
+   ],
+   "pruebas": [
+    "Nuevas: ninguna de lógica; el driver se revisa en el teléfono.",
+    "Las de los repositorios no cambian: ya corren sobre `InMemoryKeyValueStore`."
+   ],
+   "principio": "DIP y LSP: cualquier `KeyValueStore` sirve en el lugar de otro.",
+   "respuesta": "La capa 3 define la interfaz y la capa 4 la implementa. Cambio el driver y una línea. Si los repositorios importaran AsyncStorage, habría que reescribirlos y probarlos todos.",
+   "honesto": "Lo ya guardado en el teléfono se quedaría en el almacenamiento viejo: hay que migrarlo al arrancar.",
+   "fichas": [
+    "capas-almacen-clave-valor",
+    "capas-raiz-composicion"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "LocalProgressRepository",
+       "n": "LocalProgressRepository",
+       "k": "intacto",
+       "sub": "capa 3"
+      },
+      {
+       "id": "CompositionRoot",
+       "n": "CompositionRoot",
+       "k": "intacto",
+       "sub": "recibe el store"
+      }
+     ],
+     [
+      {
+       "id": "KeyValueStore",
+       "n": "KeyValueStore",
+       "k": "intacto",
+       "ext": true,
+       "sub": "interfaz"
+      }
+     ],
+     [
+      {
+       "id": "DeviceKeyValueStore",
+       "n": "DeviceKeyValueStore",
+       "k": "intacto",
+       "sub": "AsyncStorage"
+      },
+      {
+       "id": "SqliteKeyValueStore",
+       "n": "SqliteKeyValueStore",
+       "k": "nuevo",
+       "sub": "driver"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "LocalProgressRepository",
+      "a": "KeyValueStore",
+      "tipo": "usa"
+     },
+     {
+      "de": "CompositionRoot",
+      "a": "KeyValueStore",
+      "tipo": "usa"
+     },
+     {
+      "de": "DeviceKeyValueStore",
+      "a": "KeyValueStore",
+      "tipo": "implementa"
+     },
+     {
+      "de": "SqliteKeyValueStore",
+      "a": "KeyValueStore",
+      "tipo": "implementa"
+     }
+    ]
+   },
+   "numero": 7,
+   "boton": {
+    "hash": "app~defensa-almacenamiento",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "KeyValueStore",
+    "DeviceKeyValueStore",
+    "LocalProgressRepository",
+    "CompositionRoot"
+   ]
+  },
+  {
+   "id": "sin-tablero",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Un juego sin tablero, como Angry Birds",
+   "pide": "«Agreguen un juego que no tenga tablero.» Es el ejemplo que puso el profesor en clase.",
+   "crea": [
+    {
+     "nombre": "GameModule",
+     "capa": 2,
+     "ruta": "",
+     "nota": "El contrato que falta: lo que cualquier juego ofrece a la app, tenga tablero o no. El nombre es provisional y su capa está por decidir.",
+     "existe": false
+    },
+    {
+     "nombre": "Reglas, estado y casos de uso propios del juego",
+     "capa": 1,
+     "ruta": "src/domain/variants/",
+     "nota": "Sus reglas, su estado, su inicio y su jugada.",
+     "existe": true
+    },
+    {
+     "nombre": "Presentador y pantalla propios",
+     "capa": 4,
+     "ruta": "src/infrastructure/ui/",
+     "nota": "Con su traductor en la capa 3.",
+     "existe": true
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/game-registry.ts",
+     "cambio": "Aceptar juegos que no son de tablero.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "cambio": "La entrada del juego.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/composition-root.ts",
+     "cambio": "Armar sus casos de uso.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/ui/screen-services.ts",
+     "cambio": "Los servicios de su pantalla.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "app/game/[gameId].tsx",
+     "cambio": "Mostrar la pantalla que corresponde.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "Sus textos.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "Sus textos en inglés.",
+     "capa": 3,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El puerto `UseCase`, `Result` y los aspectos",
+    "Cuenta, sesión, ranking y sincronización",
+    "Modelos de progreso, `Score`, `GameId`, logros y eventos",
+    "Los cuatro juegos de tablero"
+   ],
+   "pruebas": [
+    "Nuevas: las de sus reglas y casos de uso, con su Testing API y sus Object Mother.",
+    "Las de los cuatro juegos no cambian si el contrato nuevo no les cambia la forma."
+   ],
+   "principio": "OCP tiene un límite: la arquitectura favorece el cambio, no lo garantiza.",
+   "respuesta": "Se reutiliza todo lo que no habla de tablero: aspectos, progreso, puntaje, eventos, cuenta y ranking. No se reutiliza `Board` ni `GridTopology`, y `GameEngine` y `ApplyMove` asumen un tablero. Habría que subir una abstracción por encima del motor. No la construimos porque era pagar por algo que nadie pidió todavía.",
+   "honesto": "Está leído en el código, no probado. Hoy `IVariantFactory`, `RegisteredGame` y `GamePresenter` asumen un tablero.",
+   "fichas": [
+    "gen-board",
+    "capas-registro-juegos"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "GameModule",
+       "n": "GameModule",
+       "k": "nuevo",
+       "sub": "contrato por crear"
+      },
+      {
+       "id": "UseCase",
+       "n": "UseCase",
+       "k": "intacto",
+       "ext": true,
+       "sub": "se reutiliza"
+      }
+     ],
+     [
+      {
+       "id": "ReglasNuevas",
+       "n": "Juego sin tablero",
+       "k": "nuevo",
+       "sub": "reglas y estado"
+      },
+      {
+       "id": "GameRegistry",
+       "n": "GameRegistry",
+       "k": "editado",
+       "sub": "registro"
+      }
+     ],
+     [
+      {
+       "id": "GameEngine",
+       "n": "GameEngine",
+       "k": "intacto",
+       "sub": "asume tablero"
+      },
+      {
+       "id": "Board",
+       "n": "Board",
+       "k": "intacto",
+       "sub": "no sirve aquí"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "ReglasNuevas",
+      "a": "GameModule",
+      "tipo": "implementa"
+     }
+    ]
+   },
+   "numero": 8,
+   "boton": {
+    "hash": "app~defensa-sin-tablero",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "UseCase",
+    "UseCaseAspect",
+    "Score",
+    "GameId",
+    "GameEvent",
+    "Board",
+    "GameEngine",
+    "ApplyMove",
+    "IVariantFactory",
+    "GameRegistry",
+    "GamePresenter"
+   ]
+  },
+  {
+   "id": "puntaje-estrellas",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Otra forma de dar estrellas",
+   "pide": "«Que las estrellas de Sort dependan también del tiempo.» (Para otra política de puntos, mira la variación del jurado.)",
+   "crea": [
+    {
+     "nombre": "SortTimedStarThreshold",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-sort/",
+     "nota": "Otra clase que implementa `IStarThreshold`, en `sort-stars.ts` o en un archivo nuevo: pide movimientos y tiempo.",
+     "existe": true
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-level.ts",
+     "cambio": "El nivel guarda el umbral nuevo.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-level-builder.ts",
+     "cambio": "El paso de las estrellas recibe también el tiempo.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/sort-section-reader.ts",
+     "cambio": "Lee el tiempo del archivo del nivel.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/levels/sort/",
+     "cambio": "Cada nivel agrega sus tiempos.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`GameEngine` y `BaseGameRules`",
+    "Los casos de uso",
+    "Los otros tres juegos"
+   ],
+   "pruebas": [
+    "Cambian las de estrellas de Sort y las Object Mother de sus niveles.",
+    "Las de Fit, Lines y Merge no cambian: cada variante tiene sus propios umbrales."
+   ],
+   "principio": "Strategy: el criterio es un objeto que se reemplaza; OCP en el motor.",
+   "respuesta": "Las estrellas se cuentan preguntando a cada umbral si se cumple. Cambio el umbral de Sort y su nivel; no hay un `if` de estrellas en el motor. Para puntos es igual con `IScoringPolicy`, y un bono se agrega envolviendo con `ScoringDecorator`.",
+   "honesto": "El formato del archivo de nivel cambia, y los niveles del backend y las partidas guardadas traen una copia del nivel: hay que ver las dos cosas.",
+   "fichas": [
+    "pat-strategy-decorator"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "IStarThreshold",
+       "n": "IStarThreshold",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "SortStarThreshold",
+       "n": "SortStarThreshold",
+       "k": "intacto"
+      },
+      {
+       "id": "SortTimedStarThreshold",
+       "n": "SortTimedStarThreshold",
+       "k": "nuevo"
+      }
+     ],
+     [
+      {
+       "id": "IScoringPolicy",
+       "n": "IScoringPolicy",
+       "k": "intacto",
+       "ext": true,
+       "sub": "para puntos"
+      }
+     ],
+     [
+      {
+       "id": "ScoringDecorator",
+       "n": "ScoringDecorator",
+       "k": "intacto",
+       "ext": true,
+       "sub": "para bonos"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "SortStarThreshold",
+      "a": "IStarThreshold",
+      "tipo": "implementa"
+     },
+     {
+      "de": "SortTimedStarThreshold",
+      "a": "IStarThreshold",
+      "tipo": "implementa"
+     },
+     {
+      "de": "ScoringDecorator",
+      "a": "IScoringPolicy",
+      "tipo": "implementa"
+     }
+    ]
+   },
+   "numero": 9,
+   "boton": {
+    "hash": "app~defensa-puntaje-estrellas",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "IStarThreshold",
+    "SortStarThreshold",
+    "IScoringPolicy",
+    "ScoringDecorator",
+    "ComboMultiplierDecorator"
+   ]
+  },
+  {
+   "id": "regla-sort",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Cambiar una regla de Sort: limpiar con 8 fichas",
+   "pide": "«Que la pila se limpie con 8 fichas en lugar de 10.»",
+   "crea": [],
+   "edita": [
+    {
+     "ruta": "src/domain/variants/hexa-sort/sort-rules.ts",
+     "cambio": "Una línea: `GoalRun.of(10)` pasa a `GoalRun.of(8)`.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/sort-move-codec.ts",
+     "cambio": "Sube `version`: una partida guardada con la regla vieja ya no se reproduce igual.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "El paso del tutorial que dice «Diez o más fichas».",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "El mismo paso en inglés.",
+     "capa": 3,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`SortState`, `ColorStack` y `GoalRun`: reciben el número, no lo conocen",
+    "El motor y los casos de uso",
+    "Los controles y el dibujo de Sort",
+    "La API"
+   ],
+   "pruebas": [
+    "Cambia la prueba de la regla en `test/application/sort-business-rules.test.ts` y la de la cascada en `test/domain/variants/hexa-sort/`, con los tableros de `test/support/mothers/move-sort-mother.ts`.",
+    "La partida guardada `test/fixtures/saved-games/hexa-sort.json` toma la versión nueva.",
+    "Las de los otros juegos no cambian."
+   ],
+   "principio": "Una regla de negocio de empresa vive en un solo lugar del dominio.",
+   "respuesta": "Cambio una constante en `SortRules`. La pantalla, los casos de uso y la API no se enteran porque ninguno conoce el número; solo cambian el texto del tutorial y la versión de la partida guardada.",
+   "honesto": "Los 10 puntos por ficha son otro número, en `tile-count.ts`, y no cambian. El logro de 10 metas en Sort tampoco: cuenta pilas, no fichas.",
+   "fichas": [
+    "reglas-empresa-aplicacion",
+    "fn-cascada-sort"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "BaseGameRules",
+       "n": "BaseGameRules",
+       "k": "intacto",
+       "ext": true,
+       "sub": "motor"
+      }
+     ],
+     [
+      {
+       "id": "SortRules",
+       "n": "SortRules",
+       "k": "editado",
+       "sub": "8 en vez de 10"
+      },
+      {
+       "id": "SortMoveCodec",
+       "n": "SortMoveCodec",
+       "k": "editado",
+       "sub": "versión"
+      }
+     ],
+     [
+      {
+       "id": "GoalRun",
+       "n": "GoalRun",
+       "k": "intacto"
+      },
+      {
+       "id": "SortState",
+       "n": "SortState",
+       "k": "intacto"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "SortRules",
+      "a": "BaseGameRules",
+      "tipo": "extiende"
+     },
+     {
+      "de": "SortRules",
+      "a": "GoalRun",
+      "tipo": "usa"
+     },
+     {
+      "de": "SortRules",
+      "a": "SortState",
+      "tipo": "usa"
+     }
+    ]
+   },
+   "numero": 10,
+   "boton": {
+    "hash": "app~defensa-regla-sort",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "SortRules",
+    "GoalRun",
+    "ColorStack",
+    "SortState"
+   ]
+  },
+  {
+   "id": "roles-editor",
+   "grupo": "¿Y si les pido…?",
+   "repo": "api",
+   "titulo": "Roles y un editor de niveles",
+   "pide": "«Que haya administradores que editen los niveles desde la app.»",
+   "crea": [
+    {
+     "nombre": "Role",
+     "capa": 1,
+     "ruta": "src/domain/user/role.ts",
+     "nota": "Objeto de valor con los roles permitidos.",
+     "existe": false
+    },
+    {
+     "nombre": "RoleAspect",
+     "capa": 2,
+     "ruta": "src/application/aspects/role-aspect.ts",
+     "nota": "Extiende `UseCaseAspect` y deja pasar solo a quien tiene el rol. Es como `AuthorizationAspect`, pero consulta el rol en lugar de una lista fija.",
+     "existe": false
+    },
+    {
+     "nombre": "Pantalla de edición, caso de uso y adaptador HTTP",
+     "capa": 4,
+     "ruta": "app/editor.tsx",
+     "nota": "En la app: un caso de uso, un puerto, su adaptador y la pantalla.",
+     "repo": "app",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/domain/user/user.ts",
+     "cambio": "El usuario guarda su rol.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/persistence/schema.ts",
+     "cambio": "Una columna para el rol, con su migración.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/persistence/user-row.mapper.ts",
+     "cambio": "Traduce la columna al `Role`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/app.module.ts",
+     "cambio": "La cadena del cambio de niveles usa `RoleAspect`.",
+     "capa": 4,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`UpdateLevelsUseCase` y `LevelValidators`",
+    "La ruta `PUT /v1/levels`, que ya existe",
+    "Los demás casos de uso"
+   ],
+   "pruebas": [
+    "Nueva: la Testing API de `RoleAspect`, como `test/support/testing-api/authorization-aspect.test-api.ts`.",
+    "Cambian las Object Mother de usuario, porque ahora llevan rol.",
+    "Las de `UpdateLevelsUseCase` no cambian: nunca supo quién lo llama."
+   ],
+   "principio": "SRP: autorizar es transversal; OCP: el caso de uso no se abre.",
+   "respuesta": "El orden es bitácora, sesión, rol y caso de uso: primero hay que saber quién es para preguntar qué puede, y la bitácora por fuera deja registro de cada rechazo. Hoy ya se restringe así, con una lista de editores en la configuración; no hicimos roles porque nadie los pidió.",
+   "honesto": "Hoy la lista sale de la variable `LEVEL_EDITOR_IDS`: cambiar un editor es cambiar la configuración y reiniciar. La app no autoriza nada, decide el backend.",
+   "fichas": [
+    "aop-autorizacion-api",
+    "aop-orden-aspectos"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "UseCaseAspect",
+       "n": "UseCaseAspect",
+       "k": "intacto",
+       "ext": true,
+       "sub": "base"
+      }
+     ],
+     [
+      {
+       "id": "SessionAspect",
+       "n": "SessionAspect",
+       "k": "intacto",
+       "sub": "antes: quién es"
+      },
+      {
+       "id": "RoleAspect",
+       "n": "RoleAspect",
+       "k": "nuevo",
+       "sub": "después: qué puede"
+      }
+     ],
+     [
+      {
+       "id": "AppModule",
+       "n": "AppModule",
+       "k": "editado",
+       "sub": "arma la cadena"
+      },
+      {
+       "id": "UpdateLevelsUseCase",
+       "n": "UpdateLevelsUseCase",
+       "k": "intacto",
+       "sub": "caso de uso"
+      }
+     ],
+     [
+      {
+       "id": "User",
+       "n": "User",
+       "k": "editado",
+       "sub": "guarda el rol"
+      },
+      {
+       "id": "Role",
+       "n": "Role",
+       "k": "nuevo"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "RoleAspect",
+      "a": "UseCaseAspect",
+      "tipo": "extiende"
+     },
+     {
+      "de": "RoleAspect",
+      "a": "UpdateLevelsUseCase",
+      "tipo": "usa"
+     },
+     {
+      "de": "User",
+      "a": "Role",
+      "tipo": "usa"
+     }
+    ]
+   },
+   "numero": 11,
+   "boton": {
+    "hash": "api~defensa-roles-editor",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "UseCaseAspect",
+    "LoggingAspect",
+    "SessionAspect",
+    "AuthorizationAspect",
+    "UpdateLevelsUseCase",
+    "LevelEditors",
+    "User"
+   ]
+  },
+  {
+   "id": "tercer-idioma",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Un tercer idioma",
+   "pide": "«Agreguen portugués.»",
+   "crea": [
+    {
+     "nombre": "pt",
+     "capa": 3,
+     "ruta": "src/adapters/texts/pt.ts",
+     "nota": "Todos los textos, con las mismas claves.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/application/ports/settings.ts",
+     "cambio": "`Language` y `LANGUAGES` incluyen `'pt'`.",
+     "capa": 2,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/text-catalog.ts",
+     "cambio": "El catálogo agrega `pt`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "La clave `language.pt`, con el nombre del idioma.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "La misma clave.",
+     "capa": 3,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "Las pantallas: piden los textos por clave",
+    "El selector de idioma: se dibuja desde `LANGUAGES`",
+    "`LocalSettingsStore`, `UpdateSettings` y el dominio"
+   ],
+   "pruebas": [
+    "Si falta un texto, falla la comprobación de tipos: `Texts` exige todas las claves en cada idioma.",
+    "Las de ajustes siguen igual; se puede agregar un caso que guarde `pt`."
+   ],
+   "principio": "OCP en la pantalla: ningún texto está escrito dentro de un componente.",
+   "respuesta": "Escribo el catálogo y agrego el idioma a la lista. El compilador me dice qué texto falta. Con textos escritos en las pantallas habría que abrirlas una por una.",
+   "honesto": "Sí se toca la capa 2: el tipo `Language` es cerrado y vive con los ajustes. Es el precio de que el compilador exija cada texto.",
+   "fichas": [],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "textCatalog",
+       "n": "textCatalog",
+       "k": "editado",
+       "sub": "catálogo"
+      },
+      {
+       "id": "pt",
+       "n": "pt.ts",
+       "k": "nuevo",
+       "sub": "textos"
+      }
+     ],
+     [
+      {
+       "id": "Settings",
+       "n": "Language",
+       "k": "editado",
+       "sub": "capa 2"
+      }
+     ],
+     [
+      {
+       "id": "HomePresenter",
+       "n": "HomePresenter",
+       "k": "intacto",
+       "sub": "lista los idiomas"
+      },
+      {
+       "id": "LocalSettingsStore",
+       "n": "LocalSettingsStore",
+       "k": "intacto",
+       "sub": "guarda la elección"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "textCatalog",
+      "a": "Settings",
+      "tipo": "usa"
+     },
+     {
+      "de": "textCatalog",
+      "a": "pt",
+      "tipo": "usa"
+     },
+     {
+      "de": "HomePresenter",
+      "a": "Settings",
+      "tipo": "usa"
+     },
+     {
+      "de": "LocalSettingsStore",
+      "a": "Settings",
+      "tipo": "usa"
+     }
+    ]
+   },
+   "numero": 12,
+   "boton": {
+    "hash": "app~defensa-tercer-idioma",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "Settings",
+    "UpdateSettings",
+    "LoadSettings",
+    "LocalSettingsStore",
+    "HomePresenter"
+   ]
+  },
+  {
+   "id": "logro-nuevo",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Un logro nuevo",
+   "pide": "«Agreguen un logro: limpiar 50 líneas en Lines.»",
+   "crea": [],
+   "edita": [
+    {
+     "ruta": "src/domain/variants/hexa-lines/lines-cleared.ts",
+     "cambio": "`recordIn()` además suma las líneas al total. Hoy solo guarda la mejor jugada.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/registered-achievements.ts",
+     "cambio": "Una entrada con `TotalCountReached` y la meta 50.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/es.ts",
+     "cambio": "El nombre, bajo `achievement.<id>`.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/texts/en.ts",
+     "cambio": "El nombre en inglés.",
+     "capa": 3,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El motor y las reglas de Lines",
+    "`CountMoveEvent`, `ListAchievements` y `AchievementCounterListener`",
+    "La pantalla de logros"
+   ],
+   "pruebas": [
+    "Cambian las de logros: `test/infrastructure/achievements.test.ts` y `test/infrastructure/event-achievements.test.ts`, con la Object Mother de metas.",
+    "Las de reglas de cada juego no cambian: las reglas no saben de logros."
+   ],
+   "principio": "Observer: el juego publica el evento y los logros escuchan.",
+   "respuesta": "Los logros escuchan los eventos del motor. Si el contador ya existe, como llegar a 512 en Merge, es solo una entrada y su texto. Para este hace falta un contador, así que el evento aprende a sumarlo. Las reglas del juego no se tocan.",
+   "honesto": "El total se cuenta desde que se instala el cambio: las líneas de antes no se guardaron.",
+   "fichas": [
+    "pat-observer"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "CountsForAchievements",
+       "n": "CountsForAchievements",
+       "k": "intacto",
+       "ext": true
+      },
+      {
+       "id": "AchievementGoal",
+       "n": "AchievementGoal",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "LinesCleared",
+       "n": "LinesCleared",
+       "k": "editado",
+       "sub": "suma al total"
+      },
+      {
+       "id": "TotalCountReached",
+       "n": "TotalCountReached",
+       "k": "intacto",
+       "sub": "meta que ya existe"
+      }
+     ],
+     [
+      {
+       "id": "registeredAchievements",
+       "n": "registeredAchievements()",
+       "k": "editado",
+       "sub": "la lista"
+      },
+      {
+       "id": "AchievementCounterListener",
+       "n": "AchievementCounterListener",
+       "k": "intacto",
+       "sub": "escucha"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "LinesCleared",
+      "a": "CountsForAchievements",
+      "tipo": "implementa"
+     },
+     {
+      "de": "TotalCountReached",
+      "a": "AchievementGoal",
+      "tipo": "implementa"
+     }
+    ]
+   },
+   "numero": 13,
+   "boton": {
+    "hash": "app~defensa-logro-nuevo",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "LinesCleared",
+    "CountsForAchievements",
+    "AchievementCounters",
+    "TotalCountReached",
+    "AchievementCounterListener",
+    "CountMoveEvent",
+    "ListAchievements"
+   ]
+  },
+  {
+   "id": "escritorio",
+   "grupo": "¿Y si les pido…?",
+   "repo": "app",
+   "titulo": "Una versión de escritorio",
+   "pide": "«Quiero jugarlo en la computadora.» El profesor lo nombró en clase.",
+   "crea": [
+    {
+     "nombre": "Un SecretStore de escritorio",
+     "capa": 4,
+     "ruta": "src/infrastructure/",
+     "nota": "Solo si se quiere cuenta: hoy la web no tiene dónde guardar la sesión.",
+     "existe": true
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/root-provider.tsx",
+     "cambio": "Entregar ese almacén en la web, donde hoy no entrega ninguno.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/infrastructure/ui/",
+     "cambio": "Ajustes de ratón, teclado y ventana ancha.",
+     "capa": 4,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El dominio y la aplicación",
+    "Los adaptadores y presentadores",
+    "La API"
+   ],
+   "pruebas": [
+    "Ninguna de lógica cambia: corren sin pantalla.",
+    "Lo visual se revisa a mano en el navegador."
+   ],
+   "principio": "Regla de dependencia: la plataforma es un detalle de la capa 4.",
+   "respuesta": "Ya se puede exportar la web con `pnpm web:build`: las pantallas abren, el progreso queda en el navegador y Merge acepta teclas. Solo la capa 4 sabe en qué plataforma corre.",
+   "honesto": "La web es una herramienta del equipo, no un entregable: sin almacén de secretos no hay cuenta ni ranking, y falta revisar a fondo ratón, sonido y animaciones.",
+   "fichas": [
+    "capas-raiz-composicion"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "SecretStore",
+       "n": "SecretStore",
+       "k": "intacto",
+       "ext": true,
+       "sub": "interfaz"
+      },
+      {
+       "id": "KeyValueStore",
+       "n": "KeyValueStore",
+       "k": "intacto",
+       "ext": true,
+       "sub": "interfaz"
+      }
+     ],
+     [
+      {
+       "id": "DeviceSecretStore",
+       "n": "DeviceSecretStore",
+       "k": "intacto",
+       "sub": "solo teléfono"
+      },
+      {
+       "id": "DeviceKeyValueStore",
+       "n": "DeviceKeyValueStore",
+       "k": "intacto",
+       "sub": "sirve en web"
+      }
+     ],
+     [
+      {
+       "id": "DesktopSecretStore",
+       "n": "DesktopSecretStore",
+       "k": "nuevo",
+       "sub": "para la cuenta"
+      },
+      {
+       "id": "CompositionRootProvider",
+       "n": "root-provider.tsx",
+       "k": "editado",
+       "sub": "plataforma"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "DeviceSecretStore",
+      "a": "SecretStore",
+      "tipo": "implementa"
+     },
+     {
+      "de": "DeviceKeyValueStore",
+      "a": "KeyValueStore",
+      "tipo": "implementa"
+     }
+    ],
+    "nota": "`DesktopSecretStore` también implementaría `SecretStore`."
+   },
+   "numero": 14,
+   "boton": {
+    "hash": "app~defensa-escritorio",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "SecretStore",
+    "DeviceSecretStore",
+    "DeviceKeyValueStore",
+    "BoardView",
+    "CompositionRoot"
+   ]
+  },
+  {
+   "id": "tamano-tablero",
+   "grupo": "Las tres variaciones del jurado",
+   "repo": "app",
+   "titulo": "Un nuevo tamaño de tablero",
+   "pide": "«Que el tablero de Merge sea más grande.» Es una de las tres variaciones que anuncia el enunciado.",
+   "crea": [],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "cambio": "La constante del juego: `MERGE_BOARD` de 3 a 4 (o `LINES_BOARD`). En Sort es `radius` en el archivo del nivel.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/merge-move-codec.ts",
+     "cambio": "Sube `version` de la partida guardada.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "test/fixtures/saved-games/hexa-merge.json",
+     "cambio": "La misma versión y, si ya no se reproduce, sus jugadas.",
+     "capa": 0,
+     "existe": true
+    },
+    {
+     "ruta": "docs/REQUIREMENTS.md",
+     "cambio": "La fila que dice el tamaño del tablero.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El motor: `Board` y `BoardBuilder` reciben el tamaño",
+    "Las fábricas de variante",
+    "Los casos de uso y los otros juegos"
+   ],
+   "pruebas": [
+    "Cambia el número de casillas esperado en `test/application/start-game-board-size.test.ts`.",
+    "En Merge, también los casos del tablero en `test/application/merge-business-rules.test.ts` y una partida de `test/support/mothers/merge-saved-game-mother.ts`.",
+    "Las de los otros juegos no cambian: cada juego tiene su propia constante."
+   ],
+   "principio": "OCP: el tamaño es un dato que entra por configuración.",
+   "respuesta": "Cambio una constante: la fábrica se la pasa a `BoardBuilder.withRegion()`. El motor nunca supo cuántas casillas hay. Con el número escrito en el tablero habría que editar el motor.",
+   "honesto": "Después hay que correr `pnpm diagrams:export`, porque los diagramas guardan la versión y `pnpm verify` falla sin eso. El equipo ensayó esta variación en una rama sin tocar el motor ni los casos de uso.",
+   "fichas": [
+    "pat-builder",
+    "capas-registro-juegos"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "registeredGames",
+       "n": "MERGE_BOARD",
+       "k": "editado",
+       "sub": "registered-games.ts"
+      }
+     ],
+     [
+      {
+       "id": "MergeFactory",
+       "n": "MergeFactory",
+       "k": "intacto",
+       "sub": "pasa el tamaño"
+      },
+      {
+       "id": "MergeMoveCodec",
+       "n": "MergeMoveCodec",
+       "k": "editado",
+       "sub": "versión"
+      }
+     ],
+     [
+      {
+       "id": "BoardBuilder",
+       "n": "BoardBuilder",
+       "k": "intacto",
+       "sub": "motor"
+      },
+      {
+       "id": "GeometryFactory",
+       "n": "GeometryFactory",
+       "k": "intacto",
+       "ext": true,
+       "sub": "figura"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "registeredGames",
+      "a": "MergeFactory",
+      "tipo": "usa"
+     },
+     {
+      "de": "MergeFactory",
+      "a": "BoardBuilder",
+      "tipo": "usa"
+     },
+     {
+      "de": "BoardBuilder",
+      "a": "GeometryFactory",
+      "tipo": "usa"
+     }
+    ]
+   },
+   "numero": 15,
+   "boton": {
+    "hash": "app~defensa-tamano-tablero",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "BoardBuilder",
+    "RegionSize",
+    "Board",
+    "MergeFactory",
+    "MergeSettings"
+   ]
+  },
+  {
+   "id": "politica-puntaje",
+   "grupo": "Las tres variaciones del jurado",
+   "repo": "app",
+   "titulo": "Una política de puntuación distinta",
+   "pide": "«En Merge, den 1000 puntos extra la primera vez que se llega a la meta.» Es una de las tres variaciones del enunciado.",
+   "crea": [
+    {
+     "nombre": "TargetBonusDecorator",
+     "capa": 1,
+     "ruta": "src/domain/variants/hexa-merge/target-bonus-decorator.ts",
+     "nota": "Extiende `ScoringDecorator` y suma el bono al puntaje de adentro.",
+     "existe": false
+    }
+   ],
+   "edita": [
+    {
+     "ruta": "src/domain/variants/hexa-merge/merge-factory.ts",
+     "cambio": "`createScoring()` envuelve `MergeScoring` con el bono.",
+     "capa": 1,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/merge-move-codec.ts",
+     "cambio": "Sube `version`: una partida guardada daría otro puntaje.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "test/fixtures/saved-games/hexa-merge.json",
+     "cambio": "La misma versión.",
+     "capa": 0,
+     "existe": true
+    },
+    {
+     "ruta": "README.md",
+     "cambio": "La sección del puntaje.",
+     "capa": 0,
+     "existe": true
+    },
+    {
+     "ruta": "docs/REQUIREMENTS.md",
+     "cambio": "La regla de puntaje de Merge.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "`MergeScoring`: se envuelve, no se edita",
+    "El motor, los casos de uso y la pantalla",
+    "Los otros juegos"
+   ],
+   "pruebas": [
+    "Nueva: una prueba que juega un turno con `ApplyMove` y revisa el puntaje, con `test/support/testing-api/moves/merge-moves-testing-api.ts`.",
+    "Las de puntaje de los otros juegos no cambian: cada fábrica arma su propia política."
+   ],
+   "principio": "Strategy para la política, Decorator para el bono: OCP.",
+   "respuesta": "El motor pide puntos a una `IScoringPolicy`. Envuelvo la de Merge con un decorador, igual que el combo de Lines, sin editarla. Un `if` en las reglas mezclaba puntaje con reglas y obligaba a probarlas otra vez.",
+   "honesto": "La única línea fuera de la clase nueva y la versión es la de la fábrica, que es de la misma variante. El equipo ensayó esta variación en una rama sin tocar el motor ni los casos de uso.",
+   "fichas": [
+    "pat-strategy-decorator"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "IScoringPolicy",
+       "n": "IScoringPolicy",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "MergeScoring",
+       "n": "MergeScoring",
+       "k": "intacto"
+      },
+      {
+       "id": "ScoringDecorator",
+       "n": "ScoringDecorator",
+       "k": "intacto",
+       "ext": true
+      }
+     ],
+     [
+      {
+       "id": "MergeFactory",
+       "n": "MergeFactory",
+       "k": "editado",
+       "sub": "createScoring()"
+      },
+      {
+       "id": "TargetBonusDecorator",
+       "n": "TargetBonusDecorator",
+       "k": "nuevo"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "MergeScoring",
+      "a": "IScoringPolicy",
+      "tipo": "implementa"
+     },
+     {
+      "de": "ScoringDecorator",
+      "a": "IScoringPolicy",
+      "tipo": "implementa"
+     },
+     {
+      "de": "TargetBonusDecorator",
+      "a": "ScoringDecorator",
+      "tipo": "extiende"
+     },
+     {
+      "de": "MergeFactory",
+      "a": "MergeScoring",
+      "tipo": "usa"
+     }
+    ]
+   },
+   "numero": 16,
+   "boton": {
+    "hash": "app~defensa-politica-puntaje",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "IScoringPolicy",
+    "ScoringDecorator",
+    "MergeScoring",
+    "MergeFactory",
+    "ComboMultiplierDecorator"
+   ]
+  },
+  {
+   "id": "forma-pieza",
+   "grupo": "Las tres variaciones del jurado",
+   "repo": "app",
+   "titulo": "Una nueva forma de pieza",
+   "pide": "«Agreguen una pieza en forma de gancho.» Es una de las tres variaciones del enunciado.",
+   "crea": [],
+   "edita": [
+    {
+     "ruta": "src/infrastructure/registered-games.ts",
+     "cambio": "En Lines: la forma como dato de la figura, sumada a las de la geometría. En el primer contenido de Fit: la pieza en `firstFitLevel()`.",
+     "capa": 4,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/levels/fit/",
+     "cambio": "En Fit: la pieza en el archivo del nivel.",
+     "capa": 0,
+     "existe": true
+    },
+    {
+     "ruta": "src/adapters/lines-move-codec.ts",
+     "cambio": "En Lines: sube `version`, porque el azar reparte otras piezas.",
+     "capa": 3,
+     "existe": true
+    },
+    {
+     "ruta": "test/fixtures/saved-games/hexa-lines.json",
+     "cambio": "La misma versión y, si ya no se reproduce, sus jugadas.",
+     "capa": 0,
+     "existe": true
+    }
+   ],
+   "no_toca": [
+    "El motor: `Piece`, `ShapeNode`, `ShapeGroup` y `CellNode`",
+    "Las geometrías `HexGeometry`, `SquareGeometry` y `TriangleGeometry`",
+    "Las reglas, los casos de uso y la pantalla"
+   ],
+   "pruebas": [
+    "Nueva: una prueba que inicia Lines desde la raíz de composición y comprueba que la figura reparte la forma.",
+    "En Fit cambian los datos del nivel; las reglas y sus pruebas siguen igual."
+   ],
+   "principio": "Composite y OCP: una pieza es un dato armado con celdas.",
+   "respuesta": "Una forma es un `ShapeGroup` de `CellNode`: datos, no una clase nueva. La agrego donde se configura la figura y el motor la coloca igual que las demás. Una clase por forma no habría escalado.",
+   "honesto": "Una forma es de una figura: las mismas coordenadas son otra pieza en el triángulo que en el hexágono. En Lines, la primera forma propia de una figura pide agregar la lista opcional a `BoardFigure`.",
+   "fichas": [
+    "pat-composite"
+   ],
+   "diagrama": {
+    "filas": [
+     [
+      {
+       "id": "Piece",
+       "n": "Piece",
+       "k": "intacto",
+       "sub": "motor"
+      }
+     ],
+     [
+      {
+       "id": "ShapeNode",
+       "n": "ShapeNode",
+       "k": "intacto",
+       "ext": true,
+       "sub": "Composite"
+      }
+     ],
+     [
+      {
+       "id": "CellNode",
+       "n": "CellNode",
+       "k": "intacto",
+       "sub": "una celda"
+      },
+      {
+       "id": "ShapeGroup",
+       "n": "ShapeGroup",
+       "k": "intacto",
+       "sub": "varias"
+      }
+     ],
+     [
+      {
+       "id": "registeredGames",
+       "n": "la forma nueva",
+       "k": "editado",
+       "sub": "registered-games.ts"
+      }
+     ]
+    ],
+    "flechas": [
+     {
+      "de": "CellNode",
+      "a": "ShapeNode",
+      "tipo": "implementa"
+     },
+     {
+      "de": "ShapeGroup",
+      "a": "ShapeNode",
+      "tipo": "implementa"
+     },
+     {
+      "de": "Piece",
+      "a": "ShapeNode",
+      "tipo": "usa"
+     }
+    ],
+    "nota": "La forma nueva es un `ShapeGroup` más: se escribe como datos."
+   },
+   "numero": 17,
+   "boton": {
+    "hash": "app~defensa-forma-pieza",
+    "texto": "Resaltar las clases que ya existen"
+   },
+   "clases": [
+    "Piece",
+    "ShapeNode",
+    "ShapeGroup",
+    "CellNode",
+    "LinesSettings",
+    "GeometryFactory",
+    "FitLevelBuilder"
+   ]
+  }
+ ]
+}

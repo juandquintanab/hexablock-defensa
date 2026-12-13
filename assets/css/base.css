@@ -435,3 +435,62 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 24px var(--gutter) 48px;
 .casos__qa p { margin-top: 0.4rem; }
 .casos__qa .ficha__q { margin-top: 0.9rem; }
 .casos__bank > summary { cursor: pointer; }
+
+/* -------------------------------------------------------- escenarios -- */
+#panel-escenarios .panel__body > * + * { margin-top: 16px; }
+#panel-escenarios .panel__body code { overflow-wrap: anywhere; }
+.esc__index { display: grid; gap: 12px; }
+.esc__index h3 { font-size: 1.05rem; color: var(--hb-woodDark); margin-bottom: 6px; }
+.esc__index .chip { text-decoration: none; min-height: 32px; background: var(--hb-white); }
+.esc__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.esc__group > h2 { font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); padding-top: 10px; }
+.esc { min-width: 0; }
+.esc > summary { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; list-style: none; }
+.esc > summary::-webkit-details-marker { display: none; }
+.esc > summary::after { content: "+"; margin-left: auto; font-family: var(--font-title); font-size: 1.5rem; line-height: 1; color: var(--hb-woodDark); }
+.esc[open] > summary::after { content: "−"; }
+.esc__body { border-top: 2px solid var(--hb-trim); padding-top: 8px; min-width: 0; overflow-wrap: anywhere; }
+.esc__body > * + * { margin-top: 0.7rem; }
+.esc__body h4 { font-size: 1.05rem; color: var(--hb-woodDark); margin-top: 1.1rem; }
+.esc__body ul, .esc__body ol { margin-bottom: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
+.esc__body h4 + ul, .esc__body h4 + p, .esc__body h4 + ol { margin-top: 0.3rem; }
+.esc__ask { font-size: 1.1rem; }
+.esc__ask b { display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-inkMuted); }
+.esc__answer { background: var(--hb-cloud); border-left: 4px solid var(--hb-sunDeep); border-radius: var(--r-sm); padding: 2px 14px 12px; }
+.esc__answer h4 { margin-top: 0.6rem; }
+.esc__answer p { font-size: 1.08rem; }
+.esc__answer .esc__principle { font-size: 0.95rem; margin-top: 0.5rem; }
+.esc__say ol { gap: 10px; }
+.esc__where { font-size: 0.82rem; color: var(--hb-inkMuted); }
+.esc__register { background: var(--capa-4-wash); color: var(--capa-4-ink); border-radius: var(--r-sm); padding: 2px 14px 12px; margin-top: 12px; }
+.esc__register h4, .esc__register a { color: var(--capa-4-ink); }
+.esc__body ul.esc__changes, .esc__body ul.esc__layers { list-style: none; padding: 0; }
+.esc__changes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.esc__change { border: 2px solid var(--hb-trim); border-radius: var(--r-sm); padding: 8px 12px; min-width: 0; display: grid; gap: 4px; justify-items: start; align-content: start; }
+.esc__newpath { font-size: 0.85rem; }
+.esc__layer { background: var(--capa-wash, var(--hb-cloud)); color: var(--capa-ink, var(--hb-ink)); border-left: 6px solid var(--capa, var(--hb-trim)); border-radius: var(--r-sm); padding: 6px 12px; }
+.esc__layer b { display: block; font-weight: 600; font-size: 0.9rem; }
+
+/* The reduced diagram of a scenario: new in grass, edited in sun, untouched in grey. */
+.dg { margin: 0; max-width: 480px; }
+.dg svg { display: block; width: 100%; height: auto; }
+.dg figcaption { font-size: 0.88rem; color: var(--hb-inkMuted); margin-top: 6px; }
+.dg__box rect { stroke: var(--hb-inkMuted); stroke-width: 1; }
+.dg--intacto rect { fill: var(--intacto); }
+.dg--nuevo rect { fill: var(--nuevo); }
+.dg--editado rect { fill: var(--editado); }
+.dg--ext rect { stroke: var(--hb-ink); stroke-width: 3.5; }
+.dg text { text-anchor: middle; fill: var(--hb-ink); }
+.dg__name { font-family: var(--font-code); font-weight: 700; }
+.dg__sub { font-family: var(--font-text); font-size: 10.5px; }
+.dg__line { stroke: var(--hb-ink); stroke-width: 1.4; }
+.dg__line--implementa, .dg__line--usa { stroke-dasharray: 5 4; }
+.dg__tri { fill: var(--hb-white); stroke: var(--hb-ink); stroke-width: 1.3; }
+.dg__open { fill: none; stroke: var(--hb-ink); stroke-width: 1.6; }
+.dg__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82rem; color: var(--hb-inkMuted); }
+.dg__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dg__key { width: 14px; height: 12px; border-radius: 3px; border: 1px solid var(--hb-inkMuted); }
+.dg__key--nuevo { background: var(--nuevo); }
+.dg__key--editado { background: var(--editado); }
+.dg__key--intacto { background: var(--intacto); }
+.dg__key--ext { border: 3px solid var(--hb-ink); }
