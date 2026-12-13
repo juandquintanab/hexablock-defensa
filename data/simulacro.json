@@ -1,0 +1,3794 @@
+[
+ {
+  "id": "cuatro-juegos",
+  "tipo": "¿Por qué…?",
+  "tema": "Alcance y diseño",
+  "parcial": "proyecto",
+  "pregunta": "El mínimo eran tres juegos. ¿Por qué entregan cuatro y qué demuestra el cuarto?",
+  "respuesta_corta": "Entregamos Lines, Fit, Sort y Merge sobre un solo motor. Podíamos quedarnos en tres, pero el cuarto es la prueba de que agregar un juego es una carpeta de variante y una entrada en el registro, sin tocar el motor ni los casos de uso.",
+  "explicacion": "Cada juego vive en su carpeta de `src/domain/variants`: sus reglas, su estado, su puntuación y su fábrica. El motor (`GameEngine`) y los casos de uso son los mismos para los cuatro.\n\nLo que cambia fuera de la carpeta es el registro (`registeredGames()`) y lo visual: cómo se dibuja la celda y sus controles.\n\nEl concepto es abierto-cerrado: el sistema se extiende agregando código, no modificando el que ya funciona.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/registered-games.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRegistry",
+    "texto": "GameRegistry"
+   }
+  ]
+ },
+ {
+  "id": "patrones-justos",
+  "tipo": "¿Por qué no…?",
+  "tema": "Alcance y diseño",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no usaron más patrones? Faltan, por ejemplo, Visitor y Mediator.",
+  "respuesta_corta": "Un patrón entra solo si el diseño lo pide y tiene una razón escrita. Visitor sobre las variantes obligaría a editar cada visitante al agregar un juego, y el bus de eventos solo avisa: es Observer, no Mediator.",
+  "explicacion": "Strategy y Abstract Factory eran obligatorios. Los demás se usan donde hay un problema concreto.\n\n**Visitor**: `ShapeNode` declara sus operaciones (`cells`, `area`, `rotated`, `translated`) y ninguna clase es un visitante. Sobre las variantes, cada juego nuevo tocaría todos los visitantes y se perdería la extensibilidad.\n\n**Mediator**: `GameEventBus` recibe un evento y lo reparte. No coordina clases que se llamen entre sí.\n\nCada abstracción del proyecto existe por una de dos razones: un cambio declarado (el enunciado, el profesor o el equipo) o una frontera de capa.",
+  "trampa": "No digan «no dio tiempo» ni «no lo conocíamos»: digan qué problema tendría que existir para que ese patrón hiciera falta.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ShapeNode",
+    "texto": "ShapeNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventBus",
+    "texto": "GameEventBus"
+   }
+  ]
+ },
+ {
+  "id": "sin-ecs",
+  "tipo": "¿Por qué no…?",
+  "tema": "Alcance y diseño",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no usaron un motor de juegos, un Entity Component System o boardgame.io?",
+  "respuesta_corta": "El juego es por turnos: el estado cambia solo cuando llega una jugada y el tablero tiene pocas decenas de celdas. ECS resuelve miles de objetos que necesitan velocidad, y boardgame.io metería un paquete dentro del dominio.",
+  "explicacion": "Usamos Clean Architecture más los patrones de turno: un ciclo de turno fijo (`BaseGameRules`), comandos para deshacer (`MoveCommand`) y eventos para avisar.\n\nECS separa cada objeto en componentes de datos planos; aquí los atributos del dominio son privados y los objetos tienen comportamiento.\n\nboardgame.io trae su propio estado, turnos y servidor. La capa 1 dependería de él, y el backend ya es nuestro. Es la regla de dependencia: el dominio no importa frameworks.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   }
+  ]
+ },
+ {
+  "id": "backend-mismos-estandares",
+  "tipo": "¿Por qué…?",
+  "tema": "Alcance y diseño",
+  "parcial": "proyecto",
+  "pregunta": "El backend era secundario. ¿Por qué tiene las mismas capas, genéricos y patrones?",
+  "respuesta_corta": "Porque el criterio de diseño es del sistema, no de la app: la API tiene dominio, aplicación, adaptadores e infraestructura, con su propio `pnpm arch` y sus pruebas. Un CRUD directo en controladores habría dejado las reglas del progreso pegadas a HTTP y a la base de datos.",
+  "explicacion": "En la API las reglas están en `src/domain` (por ejemplo `PlayerProgress`, que decide qué resultado se guarda), los casos de uso en `src/application` y Nest, Drizzle y JWT quedan afuera.\n\nGracias a eso, los casos de uso se prueban con dobles en memoria, sin base de datos, y cambiar de motor o de framework toca solo las capas de afuera.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   },
+   {
+    "tipo": "escenario",
+    "id": "api~database-engine",
+    "texto": "Escenario: otra base de datos"
+   },
+   {
+    "tipo": "escenario",
+    "id": "api~web-framework",
+    "texto": "Escenario: otro framework web"
+   }
+  ]
+ },
+ {
+  "id": "puertos-en-aplicacion",
+  "tipo": "¿Por qué…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué las interfaces de los repositorios están en la capa de aplicación y no en infraestructura?",
+  "respuesta_corta": "Porque el puerto es del que lo usa: el caso de uso depende de una interfaz de su propia capa y la capa 3 la implementa. Si la interfaz viviera afuera, la aplicación tendría que importar hacia afuera y se rompería la regla de dependencia.",
+  "explicacion": "En la app los puertos están en `src/application/ports` (`ProgressRepository`, `LevelRepository`, `ProgressGateway`…); en la API, en su `src/application/ports`.\n\nJunto a cada puerto viven los valores que lo cruzan (`Session`, `ProgressOwner`, `Settings`) y los errores que lanza (`AccountFailure`, `SyncFailure`).\n\nEs inversión de dependencias: el `import` del adaptador apunta hacia adentro, al revés del flujo de la llamada.",
+  "trampa": "No digan «la aplicación usa infraestructura». La aplicación usa su puerto; infraestructura o adaptadores dependen de ese puerto.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/ports"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/ports"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressRepository",
+    "texto": "ProgressRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LocalProgressRepository",
+    "texto": "LocalProgressRepository"
+   }
+  ]
+ },
+ {
+  "id": "reloj-y-azar-en-dominio",
+  "tipo": "¿Por qué no…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "`Clock` y `RandomSource` son dependencias externas. ¿Por qué no son puertos de la aplicación?",
+  "respuesta_corta": "Porque quien las necesita es el motor, que es capa 1, y la capa 1 no puede importar la capa 2. Son interfaces del motor que la raíz de composición implementa e inyecta, así las pruebas controlan el tiempo y el azar.",
+  "explicacion": "`Clock` está en `src/domain/engine/turn`, `RandomSource` en `src/domain/engine/random` y `MatchIdGenerator` en `src/domain/engine/factory`.\n\nAfuera las implementan `SystemClock`, `SeededRandomSource` y `SequentialMatchIds`, que crea `CompositionRoot`.\n\nLa regla es la misma que la de un puerto (depender de una abstracción propia); cambia la capa dueña de la interfaz.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/clock.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/random/random-source.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-Clock",
+    "texto": "Clock"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RandomSource",
+    "texto": "RandomSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   }
+  ]
+ },
+ {
+  "id": "http-en-adaptadores",
+  "tipo": "¿Por qué…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué las llamadas HTTP están en `src/adapters/api` y no en infraestructura?",
+  "respuesta_corta": "El adaptador traduce entre el puerto y el formato del backend (DTO), y eso es capa 3. El cliente que de verdad hace la petición es capa 4 e implementa una interfaz de transporte que declara la capa 3.",
+  "explicacion": "`ApiProgressGateway` implementa el puerto `ProgressGateway`, usa `ApiDtoMapper` para convertir y habla con la interfaz `ProgressApi`.\n\n`createApiClient()`, en `src/infrastructure/api/client.ts`, implementa esas interfaces con la librería de HTTP.\n\nAsí el adaptador se prueba sin red, y cambiar la librería de HTTP toca solo la capa 4.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/api/api-progress-gateway.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/api/client.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ApiProgressGateway",
+    "texto": "ApiProgressGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApiDtoMapper",
+    "texto": "ApiDtoMapper"
+   }
+  ]
+ },
+ {
+  "id": "fabrica-capa1-render-capa4",
+  "tipo": "¿Por qué…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "La fábrica de cada juego está en el dominio. ¿Por qué el dibujo de la celda no está junto a ella?",
+  "respuesta_corta": "La fábrica solo crea objetos del dominio; dibujar es React. El renderizador de celda vive en `src/infrastructure/board` y el registro de juegos empareja cada fábrica con su pantalla, así el dominio no conoce React.",
+  "explicacion": "La carpeta de la variante tiene `LinesFactory`, sus reglas y su estado. En `src/infrastructure/board` están `lines-cell-renderer.tsx`, `merge-cell-renderer.tsx` y los demás.\n\n`registered()` recibe en una misma entrada la fábrica, las partes de pantalla, el color del mundo y el tipo de juego.\n\nSi la fábrica creara también el renderizador, la capa 1 importaría la capa 4: `pnpm arch` lo rechaza.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/board"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/game-registry.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesFactory",
+    "texto": "LinesFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRegistry",
+    "texto": "GameRegistry"
+   }
+  ]
+ },
+ {
+  "id": "raiz-no-en-layout",
+  "tipo": "¿Por qué no…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no crearon los objetos en `app/_layout.tsx`, que es donde arranca Expo?",
+  "respuesta_corta": "Expo Router trata cada archivo de `app/` como una ruta, y una raíz metida en una pantalla no se puede probar sin pantalla. La raíz está en `src/infrastructure/composition-root.ts` y el layout solo la llama.",
+  "explicacion": "`app/_layout.tsx` la usa a través de `CompositionRootProvider`.\n\n`CompositionRoot` es el único lugar que hace `new` de lo concreto: repositorios, gateways, audio, bus de eventos y casos de uso envueltos en aspectos. Recibe los drivers por constructor (`RootDrivers`), así una prueba le pasa los suyos.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "app/_layout.tsx"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/composition-root.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/root-provider.tsx"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-raiz-composicion",
+    "texto": "Ficha 22"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   }
+  ]
+ },
+ {
+  "id": "esquema-drizzle",
+  "tipo": "¿Por qué…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué el esquema de la base de datos está en adaptadores y no en infraestructura?",
+  "respuesta_corta": "Porque vive junto a los repositorios que lo consultan. Si estuviera en infraestructura, el repositorio (capa 3) tendría que importar la capa 4, y la regla «los adaptadores nunca importan infraestructura» lo impide.",
+  "explicacion": "El esquema está en `src/adapters/persistence/schema.ts` de la API, con `DrizzleUserRepository`, `DrizzleProgressRepository` y los mapeadores de fila a dominio.\n\nEn `src/infrastructure/database` queda la conexión, que es el driver.\n\nCambiar de base de datos es reemplazar esa carpeta de persistencia y la conexión, sin tocar casos de uso ni dominio.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/adapters/persistence/schema.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/database"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   },
+   {
+    "tipo": "escenario",
+    "id": "api~database-engine",
+    "texto": "Escenario: otra base de datos"
+   }
+  ]
+ },
+ {
+  "id": "aspectos-en-capa-2",
+  "tipo": "¿Por qué…?",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "¿En qué capa están los aspectos y por qué ahí?",
+  "respuesta_corta": "En la capa de aplicación, `src/application/aspects`: hablan con el caso de uso, implementan su mismo puerto y escriben a un puerto `Logger`. Si estuvieran afuera o dentro del repositorio, no verían la petición ni la respuesta completas del caso de uso.",
+  "explicacion": "`LoggingAspect` y `SessionAspect` envuelven un `UseCase` y son un `UseCase`. No conocen la consola ni el almacenamiento: dependen de `Logger` y `SessionStore`.\n\nEn la API hay además `AuthorizationAspect`, también en la capa de aplicación.\n\nQuién envuelve a quién se decide afuera: en la app en `CompositionRoot` y en la API en `AppModule`.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/aspects"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/aspects"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-orden-aspectos",
+    "texto": "Ficha 5"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LoggingAspect",
+    "texto": "LoggingAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionAspect",
+    "texto": "SessionAspect"
+   }
+  ]
+ },
+ {
+  "id": "aop-sin-libreria",
+  "tipo": "¿Por qué no…?",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no usaron una librería de AOP o los interceptores de Nest?",
+  "respuesta_corta": "Un decorador propio sobre `UseCase<TRequest, TResponse>` cubre todos los casos de uso y se ve en el código dónde se envuelve cada uno. Una librería o los interceptores atarían la capa de aplicación a una tecnología.",
+  "explicacion": "Todos los casos de uso tienen una sola operación, `execute()`, así que un aspecto escrito una vez sirve para todos.\n\nEl costo que aceptamos: un caso de uso no puede agregar un segundo método público a su puerto.\n\nLos interceptores de Nest actúan en el borde HTTP; aquí el aspecto va en la frontera del caso de uso, igual en la app (que no tiene Nest) y en la API.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/use-case.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case",
+    "texto": "Ficha 1"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   }
+  ]
+ },
+ {
+  "id": "un-solo-aspecto-bitacora",
+  "tipo": "¿Por qué no…?",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no hay un aspecto aparte para medir el tiempo de cada caso de uso?",
+  "respuesta_corta": "Porque el aspecto de bitácora tiene que registrar entrada, salida y duración. Dos aspectos que escriben dejarían dos líneas sin nada que las una; uno solo escribe una entrada por llamada con nombre, resultado y duración.",
+  "explicacion": "En la app `LoggingAspect` toma la hora con el `Clock` inyectado antes y después de `super.around()`. Si la bitácora falla, no cambia el resultado del caso de uso.\n\nEn la API usa el puerto `Stopwatch` y además registra la excepción y la vuelve a lanzar, para que el filtro de errores HTTP responda.\n\nSu única razón de cambio es qué se registra: responsabilidad única.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/aspects/logging-aspect.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/aspects/logging-aspect.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-logging-aspect",
+    "texto": "Ficha 3"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LoggingAspect",
+    "texto": "LoggingAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoggingAspect",
+    "texto": "LoggingAspect (API)"
+   }
+  ]
+ },
+ {
+  "id": "sesion-no-autorizacion",
+  "tipo": "¿Por qué…?",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "En el pizarrón había un autorizador. ¿Por qué en la app hay un `SessionAspect`?",
+  "respuesta_corta": "La app no autoriza: quien revisa el token y los permisos es el backend. El aspecto solo exige que haya sesión cuando el caso de uso la necesita y la olvida si el backend responde que venció.",
+  "explicacion": "Con `need` en `required` y sin sesión guardada devuelve la falla `signInRequired` sin llamar al caso de uso. Si la respuesta es `sessionExpired`, borra la sesión rechazada.\n\n`LoggingAspect` va por fuera, así también queda registrada la llamada que la sesión corta.\n\nLa autorización por usuario está en la API, en `AuthorizationAspect`.",
+  "trampa": "No digan que la app «comprueba permisos»: una comprobación en el teléfono se puede saltar; la decisión es del servidor.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-session-aspect",
+    "texto": "Ficha 4"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-autorizacion-api",
+    "texto": "Ficha 6"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionAspect",
+    "texto": "SessionAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthorizationAspect",
+    "texto": "AuthorizationAspect (API)"
+   }
+  ]
+ },
+ {
+  "id": "sesion-api-no-es-decorador-puro",
+  "tipo": "Explícame…",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "El `SessionAspect` de la API no recibe la misma petición que el caso de uso. ¿Sigue siendo un Decorator?",
+  "respuesta_corta": "No es un Decorator puro: recibe el token y le entrega al caso de uso el usuario ya autenticado, así que cambia el tipo de la petición y no se puede quitar sin cambiar el puerto. Lo aceptamos para que ningún caso de uso vea tokens.",
+  "explicacion": "Recibe `SessionRequest` (token más datos ya leídos), llama a `AuthenticateToken` y arma la petición del caso de uso con `requestOfSessionUser` o `requestAsRead`. Sin token responde `missing-token`.\n\n`LoggingAspect` y `AuthorizationAspect` sí conservan la petición y extienden `UseCaseAspect`.\n\nLa cadena de editar niveles es Logging(Session(Authorization(UpdateLevels))): la autorización va por dentro porque necesita el `userId` que produce la sesión.",
+  "trampa": "Decir que todos los aspectos son intercambiables: este depende del orden porque produce el dato que usa el de adentro.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/aspects/session-aspect.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/app.module.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-autorizacion-api",
+    "texto": "Ficha 6"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SessionAspect",
+    "texto": "SessionAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthorizationAspect",
+    "texto": "AuthorizationAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthenticateTokenUseCase",
+    "texto": "AuthenticateTokenUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "editores-sin-roles",
+  "tipo": "¿Por qué no…?",
+  "tema": "AOP",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no hay roles de administrador para editar niveles?",
+  "respuesta_corta": "Nadie pidió un editor ni un administrador, solo varios niveles de dificultad creciente. `PUT /v1/levels` exige token y que el id del usuario esté en `LEVEL_EDITOR_IDS`; un modelo de roles habría sido diseño sin requisito.",
+  "explicacion": "`AuthorizationAspect` pregunta a `LevelEditors` si el `userId` está en la lista. Si no, responde `not-a-level-editor` (403) y no se guarda nada. Una lista vacía no deja editar a nadie.\n\nLa lista guarda ids y no nombres de usuario, porque un nombre lo podría registrar primero otra persona.\n\nSi hicieran falta roles, cambia `LevelEditors` y de dónde se lee, no el caso de uso.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/user/level-editors.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/auth/auth-config.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-autorizacion-api",
+    "texto": "Ficha 6"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthorizationAspect",
+    "texto": "AuthorizationAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelEditors",
+    "texto": "LevelEditors (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UpdateLevelsUseCase",
+    "texto": "UpdateLevelsUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "almacen-del-telefono",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si cambian AsyncStorage por otra base local, o si corren en la web?",
+  "respuesta_corta": "Se escribe otro driver que implemente `KeyValueStore` y la raíz de composición cambia una línea. Los repositorios locales no se tocan. En la web AsyncStorage ya usa `localStorage`, así que no hizo falta otro adaptador.",
+  "explicacion": "`KeyValueStore` (capa 3) tiene tres operaciones: `get`, `set` y `remove`. `DeviceKeyValueStore` (capa 4) es el único que importa el paquete del teléfono.\n\nLos repositorios, como `LocalProgressRepository`, se prueban sobre `InMemoryKeyValueStore`, así que sus pruebas no cambian.\n\nEs inversión de dependencias entre la capa 3 y la 4.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-almacen-clave-valor",
+    "texto": "Ficha 24"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-KeyValueStore",
+    "texto": "KeyValueStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-DeviceKeyValueStore",
+    "texto": "DeviceKeyValueStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LocalProgressRepository",
+    "texto": "LocalProgressRepository"
+   }
+  ]
+ },
+ {
+  "id": "respuesta-plana",
+  "tipo": "¿Por qué no…?",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué el caso de uso no le devuelve el tablero o el motor a la pantalla?",
+  "respuesta_corta": "Porque la pantalla podría modificar el juego sin pasar por las reglas. La capa de aplicación devuelve copias y resúmenes (`MoveResult`, `ProgressSummary`), y el presentador los convierte en lo que se dibuja.",
+  "explicacion": "`ApplyMove` arma un `MoveResult` con las celdas ocupadas, los espacios libres, el puntaje y los eventos, a partir de la foto (`snapshot()`) del motor.\n\n`GamePresenter` lo traduce con un `StateMapper` a un modelo de vista; la pantalla solo pinta.\n\nEl motor queda como la única puerta de la partida.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/game/move-result.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/adapters/game-presenter.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePresenter",
+    "texto": "GamePresenter"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-StateMapper",
+    "texto": "StateMapper"
+   }
+  ]
+ },
+ {
+  "id": "carpetas-del-dominio",
+  "tipo": "Ábreme…",
+  "tema": "Capas y arquitectura",
+  "parcial": "proyecto",
+  "pregunta": "Ábreme el dominio de la app. ¿Cómo está organizado y por qué así?",
+  "respuesta_corta": "`engine` es el bucle del juego, `variants` los cuatro juegos, `shared` las clases que todos nombran, y `progress` y `achievements` lo que se guarda y se premia. El corte salió de quién importa a quién, para que no haya ciclos ni variantes que se conozcan entre sí.",
+  "explicacion": "Una variante puede importar el motor, `shared`, `progress` y `achievements`, pero nunca otra variante: `pnpm arch` lo comprueba.\n\nEn `shared` están hojas como `GameId`, `Score`, `Moves` y `ElapsedTime`.\n\nEl motor no importa variantes: se comunica con ellas por `IVariantFactory` e `IGameRules`.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/shared"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/progress"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/achievements"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-gate-arquitectura",
+    "texto": "Ficha 25"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameId",
+    "texto": "GameId"
+   }
+  ]
+ },
+ {
+  "id": "version-v1",
+  "tipo": "¿Por qué…?",
+  "tema": "API y backend",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué todas las rutas de la API empiezan con `/v1`?",
+  "respuesta_corta": "Para poder publicar un contrato nuevo sin romper las apps ya instaladas. Es la versión del prefijo, distinta de la versión de la entrega, de la versión de un nivel y de la versión de lo que se guarda en el teléfono.",
+  "explicacion": "El prefijo se pone una sola vez, con `setGlobalPrefix` en `src/infrastructure/http-app.ts`, así ningún controlador lo repite.\n\nUn APK instalado no se actualiza solo: si cambia la forma de una respuesta, se publica `/v2` y el viejo sigue funcionando.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/http-app.ts"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "board-no-hexboard",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "El enunciado habla de hexágonos. ¿Por qué la clase se llama `Board` y no `HexBoard`?",
+  "respuesta_corta": "Porque en clase se pidió un solo tablero para hexágonos, triángulos y cuadrados. `Board<TCell, TCoord, TAxis>` no sabe la geometría: la recibe en una topología. Un `HexBoard` habría obligado a copiar el tablero por cada figura.",
+  "explicacion": "`HexCoord` y `HexTopology` son una implementación; `SquareTopology` y `TriangleTopology` son otras. Un tablero 3D sería un tipo de coordenada y una topología más.\n\nEl hexágono sigue siendo el juego del enunciado, con sus 15 niveles de Fit y 10 de Sort; las otras figuras corren el mismo motor con 3 niveles de muestra cada una.",
+  "trampa": "No digan que el hexágono es «uno más» sin aclarar que es el del enunciado: los nombres del enunciado son orientativos y el juego sigue igual.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GridTopology",
+    "texto": "GridTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-HexTopology",
+    "texto": "HexTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SquareTopology",
+    "texto": "SquareTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-TriangleTopology",
+    "texto": "TriangleTopology"
+   },
+   {
+    "tipo": "escenario",
+    "id": "app~new-geometry",
+    "texto": "Escenario: geometría nueva"
+   }
+  ]
+ },
+ {
+  "id": "topologia-y-deslizamiento",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa en Merge con una grilla triangular, si no tiene seis direcciones como el hexágono?",
+  "respuesta_corta": "Un deslizamiento es un eje y un sentido, no una dirección. El triángulo tiene 3 ejes y por tanto 6 formas de deslizar. Las reglas recorren `axes()` y los sentidos, y nunca escriben «6 direcciones» ni «60°».",
+  "explicacion": "`MergeRules.validMoves()` genera un `Slide` por cada eje del tablero y cada `SlideSense`.\n\nEl eje es una clase con un conjunto cerrado de instancias (`HexAxis`, `SquareAxis`, `TriangleAxis`) y la cota del parámetro es `GridAxis`, que solo pide `equals()`. Cada eje sabe avanzar y retroceder.\n\nVecinos, líneas, giro y disposición están detrás de una sola interfaz, `GridTopology`.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/merge-rules.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/geometry/grid-topology.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeRules",
+    "texto": "MergeRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Slide",
+    "texto": "Slide"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GridTopology",
+    "texto": "GridTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GridAxis",
+    "texto": "GridAxis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-TriangleAxis",
+    "texto": "TriangleAxis"
+   }
+  ]
+ },
+ {
+  "id": "rules-sin-tcell",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué `IGameRules` no tiene `TCell`, como sugería el enunciado?",
+  "respuesta_corta": "Porque ningún método de las reglas usa la celda: la celda vive dentro de `TState`. Un parámetro que nadie usa es una «guirnalda de Navidad»: agrega ruido y no restringe nada.",
+  "explicacion": "`IGameRules<TMove, TState>` declara `validMoves`, `playTurn`, `accepts` y `spacesClearedBy`.\n\nPara el único caso que necesita la coordenada, `SpaceOf<TState>` la deduce del estado con `infer`.\n\n`GameEngine` sí tiene `TCell`, porque su cota `BoardState<TCell, TCoord>` la usa.",
+  "trampa": "Contestar «porque era más fácil». La respuesta es la ortogonalidad: cada parámetro debe cambiar algo de la firma.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/rules.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-game-rules",
+    "texto": "Ficha 9"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardState",
+    "texto": "BoardState"
+   }
+  ]
+ },
+ {
+  "id": "factory-tpiece",
+  "tipo": "¿Por qué…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "La fábrica tiene cinco parámetros de tipo. ¿No es demasiado? ¿Por qué `TPiece` tiene valor por defecto?",
+  "respuesta_corta": "Cada parámetro cambia por juego. `TPiece` es `Piece<TCell, TCoord>` por defecto porque Lines y Fit usan piezas de celdas; Merge lo cambia por la ficha nueva y Sort por la pila de colores. Sin el defecto, todos repetirían el mismo tipo.",
+  "explicacion": "`IVariantFactory<TCell, TCoord, TMove, TState, TPiece>` crea la familia completa de un juego: reglas, temporizador, puntuación, fuente de piezas, tablero, estado inicial, historial y modelo de progreso.\n\n`MergeFactory` fija `TPiece` en `NewTile<MergeTile>` y `SortFactory` en `ColorStack`.\n\nEl motor no necesita `TPiece`; lo usa la fuente de piezas, `IPieceSource<TPiece>`.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-variant-factory",
+    "texto": "Ficha 10"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeFactory",
+    "texto": "MergeFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortFactory",
+    "texto": "SortFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IPieceSource",
+    "texto": "IPieceSource"
+   }
+  ]
+ },
+ {
+  "id": "result-no-excepciones",
+  "tipo": "¿Por qué…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si un caso de uso falla? ¿Por qué no lanzan excepciones?",
+  "respuesta_corta": "Devuelve un `Result`, que es el Either del curso: éxito con valor o falla con un código de una lista cerrada. La pantalla y el controlador están obligados a mirar `ok`, y nada sale como excepción sin control.",
+  "explicacion": "En la app `Result<T, E = UseCaseError>`; `UseCaseError` lleva un `FailureCode` (`move-rejected`, `level-locked`, `session-expired`…), y el presentador traduce cada código a un texto.\n\n`UseCaseAspect` convierte además cualquier excepción inesperada en `unexpected-failure`.\n\nEn la API el error es un tipo con `kind` y la capa HTTP lo convierte en el estado que corresponde.\n\nEl dominio sí lanza `RangeError` cuando se rompe una precondición: eso es un error de programación, no un caso esperado.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/result.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/shared/result.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-result",
+    "texto": "Ficha 11"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseError",
+    "texto": "UseCaseError"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   }
+  ]
+ },
+ {
+  "id": "merge-tile-clase",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "La celda de Merge es un número. ¿Por qué no usaron `number`?",
+  "respuesta_corta": "El enunciado pide también que la celda cumpla una cota «fusionable», y un primitivo no puede implementar una interfaz. `MergeTile` es una clase inmutable que envuelve el entero y solo admite potencias de dos desde 2.",
+  "explicacion": "`IMergeable<T>` pide `equals`, `canMergeWith`, `mergeWith` y `asAchievementCount`. `MergeRules<TCell extends IMergeable<TCell>, …>` usa esa cota acotada por sí misma: una ficha solo se fusiona con otra de su mismo tipo.\n\n`mergeWith()` devuelve una ficha nueva del doble; no modifica la existente.\n\nCon `number` cualquier entero sería una ficha válida y la regla de fusión quedaría repartida.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/merge-tile.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/mergeable.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-mergeable",
+    "texto": "Ficha 12"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IMergeable",
+    "texto": "IMergeable"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeTile",
+    "texto": "MergeTile"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeRules",
+    "texto": "MergeRules"
+   }
+  ]
+ },
+ {
+  "id": "gameid-abierto",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué `GameId` no es un `enum` con los cuatro juegos?",
+  "respuesta_corta": "Un `enum` cerrado obligaría a editar el motor con cada juego nuevo. `GameId` es un tipo propio sobre un texto validado; cada fábrica declara el suyo y responde `isFor()`. Además `MatchId` distingue una partida de otra del mismo juego.",
+  "explicacion": "`GameId.of()` solo acepta minúsculas con guiones, como `hexa-lines`.\n\n`MatchId` identifica la partida. Solo la raíz de la partida tiene identidad global; `BoardId`, `GameStateId` y `LevelTimerId` se construyen a partir de ese `MatchId` y son locales.\n\nEl motor nunca pregunta qué juego es: no hay `if` ni `switch` sobre el `GameId`, y una prueba lo vigila.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/shared/game-id.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/gates/engine-game-id-gate.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameId",
+    "texto": "GameId"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MatchId",
+    "texto": "MatchId"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   }
+  ]
+ },
+ {
+  "id": "sin-primitivos",
+  "tipo": "¿Por qué…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "Hay una clase para casi todo: `Score`, `Moves`, `Stars`… ¿No es exagerado?",
+  "respuesta_corta": "En las firmas públicas del dominio no pasan números sueltos: cada uno es una clase inmutable que se valida al crearse y protege una regla. Así no se puede pasar un puntaje donde van jugadas, y el costo es más archivos.",
+  "explicacion": "Cada una se crea con `of()`, que rechaza valores inválidos (un puntaje negativo, una ficha que no es potencia de dos), tiene `equals()` y está congelada.\n\nLa regla que se aplicó: una clase se queda solo si protege una regla del juego o tiene comportamiento. Los `boolean` quedan como primitivos.\n\nLo que evita es la obsesión por los primitivos, con el precio de más clases que leer: el número de clases no es una buena medida de mantenibilidad.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/shared/score.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/docs/primitive-types.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-app-sin-ddd",
+    "texto": "Ficha 30"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Score",
+    "texto": "Score"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Moves",
+    "texto": "Moves"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ElapsedTime",
+    "texto": "ElapsedTime"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Seed",
+    "texto": "Seed"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UndoLimit",
+    "texto": "UndoLimit"
+   }
+  ]
+ },
+ {
+  "id": "deliver-to",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no tienen getters? ¿Qué es `deliverTo()`?",
+  "respuesta_corta": "La clase guarda su valor privado y, en vez de exponerlo, se lo entrega a un receptor. Así el código del dominio no puede leer el número y decidir por fuera: compara con `equals()` o llama una operación de negocio.",
+  "explicacion": "Quien sí necesita el valor, como un mapeador para guardar o para armar la pantalla, implementa el receptor.\n\nEs encapsulamiento: la regla queda en la clase que tiene el dato. Una prueba (`domain-private-fields`) y una regla de lint lo vigilan.\n\nLa alternativa, un getter del valor, invita a repetir la regla en cada lugar que lee el valor.",
+  "trampa": "No es Observer ni Visitor: es una forma de sacar datos sin getters.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/shared/value-receiver.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/docs/domain-private-fields.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ValueReceiver",
+    "texto": "ValueReceiver"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Score",
+    "texto": "Score"
+   }
+  ]
+ },
+ {
+  "id": "genericos-api",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Genéricos",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué es un genérico en tu backend? Dame uno que no sea el caso de uso.",
+  "respuesta_corta": "Un nivel tiene una parte común y una sección distinta por juego: `LevelDefinition<TSection extends LevelSection>` y `LevelValidator<TSection>`. Sin el genérico habría una clase por juego o campos sueltos sin tipo.",
+  "explicacion": "Otros: `RankedBoard<T extends Rankable<T>>` ordena cualquier resultado que sepa decir si es mejor que otro, así el ranking global y el de nivel comparten la lógica de posiciones y empates.\n\n`Range<T extends Ordered<T>>` se usa para los largos de usuario y clave. En la app no hay un `Range` genérico porque ningún límite lo pidió.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/level/level-definition.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/ranked-board.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/shared/range.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-LevelDefinition",
+    "texto": "LevelDefinition (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelValidator",
+    "texto": "LevelValidator (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-RankedBoard",
+    "texto": "RankedBoard (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Range",
+    "texto": "Range (API)"
+   }
+  ]
+ },
+ {
+  "id": "template-con-herencia",
+  "tipo": "¿Por qué…?",
+  "tema": "Patrones",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué el turno está en una clase abstracta y no compuesto con funciones o estrategias?",
+  "respuesta_corta": "El orden del turno es fijo y lo que cambia son los pasos: eso es Template Method. Se probó primero por composición, y se cambió a `BaseGameRules` porque así el orden queda escrito una sola vez y ningún juego puede alterarlo.",
+  "explicacion": "`playTurn()` llama `isValid` → `apply` → `resolve` → `evaluate`. Los cuatro pasos son `protected abstract`.\n\nEl motor depende de la interfaz `IGameRules`, no de la base: la herencia queda dentro de las variantes.\n\nEl temporizador se agrega por fuera con `TimedRulesDecorator`, sin otra subclase.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-turno-motor",
+    "texto": "Ficha F1"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-TimedRulesDecorator",
+    "texto": "TimedRulesDecorator"
+   }
+  ]
+ },
+ {
+  "id": "sin-menu-state",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones",
+  "parcial": "proyecto",
+  "pregunta": "Usan State para la partida. ¿Por qué el menú no es un `MenuState`?",
+  "respuesta_corta": "El menú es navegación de la presentación, no una fase de la partida: lo resuelve Expo Router con sus rutas. State está en el dominio solo donde el mismo pedido se responde distinto, como jugar en pausa.",
+  "explicacion": "`GamePhase` tiene `PlayingPhase`, `ResolvingPhase`, `PausedPhase`, `VictoryPhase` y `GameOverPhase`. En las que rechazan, `beginTurn()` lanza y `canPlay()` devuelve falso.\n\nSe llaman «fase» porque `TState` ya es el estado del juego.\n\nUn `MenuState` metería pantallas en la capa 1.",
+  "trampa": "Estados que solo se muestran no son State: si ningún método cambia de comportamiento, es un dato.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/game-phase.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "app/map.tsx"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePhase",
+    "texto": "GamePhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-PausedPhase",
+    "texto": "PausedPhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   }
+  ]
+ },
+ {
+  "id": "selector-en-ruta",
+  "tipo": "¿Por qué…?",
+  "tema": "Alcance y diseño",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué elegir el juego es una pantalla aparte y no una lista en el inicio?",
+  "respuesta_corta": "El enunciado nombra la selección de juego como su propia parada de navegación. Es la ruta `app/map.tsx`, que abre el botón de jugar, y dibuja un mundo por juego registrado.",
+  "explicacion": "La pantalla toma la lista de `gameIds()` de la raíz de composición, que sale del registro. Un juego nuevo aparece en ella al registrarlo (para un quinto mundo habría que dibujarlo en el mapa).",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "app/map.tsx"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/ui/world-map.tsx"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-GameRegistry",
+    "texto": "GameRegistry"
+   }
+  ]
+ },
+ {
+  "id": "app-sin-value-objects",
+  "tipo": "¿Por qué no…?",
+  "tema": "DDD",
+  "parcial": "proyecto",
+  "pregunta": "En la app no veo agregados ni value objects marcados. ¿No aplicaron DDD?",
+  "respuesta_corta": "DDD táctico está en el backend, donde hay datos de negocio que se guardan y se comparten. En el teléfono la capa 1 es un motor de juego: conservamos las reglas de frontera (una raíz como única puerta) con palabras del juego, sin los estereotipos.",
+  "explicacion": "Las fronteras de la app son la partida (raíz `GameEngine`), el progreso local (`GameProgress`) y los contadores de logros (`AchievementCounters`).\n\nEl backend no tiene un endpoint de jugadas: las reglas del juego corren en el teléfono, y lo que se protege en el servidor es el progreso, los usuarios y los niveles.\n\nClases como `Score` o `GameId` se comportan como objetos de valor (inmutables, igualdad por valor), aunque los diagramas de la app no llevan la marca.",
+  "trampa": "No digan «la app no tiene value objects»: tiene clases que se comportan así; lo que no usa es el vocabulario y la marca en los diagramas.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-app-sin-ddd",
+    "texto": "Ficha 30"
+   },
+   {
+    "tipo": "ficha",
+    "id": "ddd-agregado-progreso",
+    "texto": "Ficha 26"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameProgress",
+    "texto": "GameProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AchievementCounters",
+    "texto": "AchievementCounters"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   }
+  ]
+ },
+ {
+  "id": "level-repository-cuatro-roles",
+  "tipo": "¿Por qué…?",
+  "tema": "DDD",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué el repositorio de niveles del backend está partido en cuatro interfaces?",
+  "respuesta_corta": "Para que cada caso de uso dependa solo de la operación que llama: listar, saber si existe, buscar o actualizar. Con una interfaz gorda, leer niveles dependería también de escribirlos, y sus dobles tendrían métodos vacíos.",
+  "explicacion": "`LevelRepository` extiende `LevelLister`, `LevelHolder`, `LevelFinder` y `LevelUpdater`. Hay un solo adaptador, `DrizzleLevelRepository`, y un solo token de Nest.\n\n`GetLevelsUseCase` recibe un `LevelLister` y `UpdateLevelsUseCase` un `LevelUpdater`.\n\nEs segregación de interfaces sin romper «un repositorio por agregado».",
+  "trampa": "No son cuatro repositorios: es uno visto por cuatro roles.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/ports/level-repository.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-LevelRepository",
+    "texto": "LevelRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelLister",
+    "texto": "LevelLister (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelUpdater",
+    "texto": "LevelUpdater (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleLevelRepository",
+    "texto": "DrizzleLevelRepository (API)"
+   }
+  ]
+ },
+ {
+  "id": "candado-progreso",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "API y backend",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si dos teléfonos sincronizan el mismo progreso al mismo tiempo?",
+  "respuesta_corta": "El repositorio hace la lectura y la escritura en una transacción con un candado por usuario y juego, así la segunda espera a la primera. Además la regla del agregado guarda siempre lo mejor, por eso el orden no cambia el resultado.",
+  "explicacion": "`DrizzleProgressRepository.update()` toma `pg_advisory_xact_lock` sobre la clave `userId:gameId`, lee el agregado, aplica el cambio y lo escribe.\n\nSin candado, dos transacciones podrían leer lo mismo y la última pisaría a la otra.\n\nLa regla es del dominio (`PlayerProgress`); el candado es del adaptador, porque depende de Postgres.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/adapters/persistence/drizzle-progress-repository.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-agregado-progreso",
+    "texto": "Ficha 26"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-sync-api",
+    "texto": "Ficha F4"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   }
+  ]
+ },
+ {
+  "id": "errores-en-la-frontera",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "API y backend",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si mandan un número enorme, piden un nivel que no existe o hay una fila rota en la base?",
+  "respuesta_corta": "Los límites que vienen de las columnas se revisan en la entrada y responden 400, no 500. El ranking de un nivel inexistente responde 404, y una fila de nivel dañada se puede reemplazar con un `PUT`.",
+  "explicacion": "Los límites de tamaño de la base no son reglas de negocio, por eso se comprueban en la frontera HTTP y no en el dominio.\n\n`GetLevelLeaderboardUseCase` pregunta por `LevelHolder` si el nivel existe.\n\n`GetLevelsUseCase` responde con los niveles que puede leer y registra los que no.",
+  "trampa": "Poner un límite de columna como regla de dominio: si mañana cambia la base, cambiaría el negocio.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/adapters/http/progress-values.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/adapters/http/http-error.filter.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-GetLevelLeaderboardUseCase",
+    "texto": "GetLevelLeaderboardUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelHolder",
+    "texto": "LevelHolder (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-GetLevelsUseCase",
+    "texto": "GetLevelsUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "regla-cascada-sort",
+  "tipo": "Explícame…",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "Explíquenme la regla de Hexa Sort: ¿cuánto se mueve, cuándo se limpia y quién gana un empate?",
+  "respuesta_corta": "Se mueve toda la racha superior del color. Si la racha llega a 10 o más se limpia la pila completa y cuenta una meta. En un empate de tamaño recibe la pila cuya coordenada va primero, para que el resultado no dependa de la historia del tablero.",
+  "explicacion": "`SortRules.resolve()` lleva una cola de celdas pendientes: limpia si hay meta, transfiere a los vecinos del mismo color y vuelve a revisar las que cambiaron.\n\nLa limpieza se lleva también las fichas de otros colores que estaban debajo.\n\nEl 10 es la constante `GOAL_RUN`; cambiarlo toca el dominio y su prueba, no la pantalla ni los casos de uso.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-sort/sort-rules.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/application/sort-business-rules.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-cascada-sort",
+    "texto": "Ficha F2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GoalRun",
+    "texto": "GoalRun"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortState",
+    "texto": "SortState"
+   }
+  ]
+ },
+ {
+  "id": "bandeja-de-tres",
+  "tipo": "¿Por qué…?",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "El enunciado habla de la pila que se ofrece. ¿Por qué en Sort hay una bandeja de tres?",
+  "respuesta_corta": "Elegir entre tres pilas es la estrategia del juego, y así era el prototipo del equipo. Sabemos que el enunciado lo dice en singular; si hubiera que ofrecer una sola, el tamaño pasaría a ser un dato del nivel.",
+  "explicacion": "El tamaño es la constante `TRAY_SIZE` de `sort-state.ts`. Un hueco usado queda vacío hasta que se vacían los tres.\n\nEs una decisión de reglas, no de arquitectura: vive en el estado de la variante y ningún otro juego se entera.\n\nSi el profesor lo objeta, se dice como decisión consciente, con el costo del cambio: una constante convertida en dato del nivel y sus pruebas.",
+  "trampa": "No nieguen que el enunciado lo dice en singular.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-sort/sort-state.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-SortState",
+    "texto": "SortState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-TraySlot",
+    "texto": "TraySlot"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ColorStack",
+    "texto": "ColorStack"
+   }
+  ]
+ },
+ {
+  "id": "puntuacion-y-estrellas",
+  "tipo": "Explícame…",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo se puntúa cada juego y por qué Fit no da puntos?",
+  "respuesta_corta": "Lines: 1 por celda y 10 por línea, con combo. Merge: la suma de lo que forman las fusiones. Sort: 10 por ficha limpiada más estrellas por jugadas. Fit no puntúa por turno: se mide con estrellas por jugadas y tiempo, porque su meta es resolver la figura.",
+  "explicacion": "Cada juego trae su `IScoringPolicy`: `LinesScoring` (envuelta en `ComboMultiplierDecorator`), `MergeScoring`, `SortScoring` y `FitScoring`, que devuelve 0.\n\nEn Lines el combo multiplica el bono de línea por líneas + racha − 1.\n\nLas estrellas son acumulativas: la tercera exige la segunda. En Fit una estrella pide las dos condiciones a la vez.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IScoringPolicy",
+    "texto": "IScoringPolicy"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesScoring",
+    "texto": "LinesScoring"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeScoring",
+    "texto": "MergeScoring"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortScoring",
+    "texto": "SortScoring"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FitScoring",
+    "texto": "FitScoring"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ComboMultiplierDecorator",
+    "texto": "ComboMultiplierDecorator"
+   }
+  ]
+ },
+ {
+  "id": "reglas-fit",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si un nivel de Fit no se puede resolver? ¿Y por qué no puedo voltear las piezas?",
+  "respuesta_corta": "Cada nivel trae la solución del diseñador y `FitLevelBuilder` la comprueba al construirlo, así un nivel imposible no llega al jugador. Las piezas solo giran: lo confirmó el profesor, y el paso del giro lo da la topología.",
+  "explicacion": "La comprobación es lineal: la suma de las áreas coincide con la figura, cada pieza se usa una vez y colocadas cubren exactamente la figura. No busca soluciones, verifica una.\n\nTambién se comprueba en la integración continua (`bundled-levels.test.ts`) y el backend valida sus niveles.\n\nCada colocar, girar o quitar aceptado cuenta una jugada; una rotación que no cambia nada se rechaza, y deshacer devuelve la cuenta anterior.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-fit/fit-level-builder.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/gates/bundled-levels.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-FitLevelBuilder",
+    "texto": "FitLevelBuilder"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FitLevel",
+    "texto": "FitLevel"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FitRules",
+    "texto": "FitRules"
+   }
+  ]
+ },
+ {
+  "id": "reglas-merge-fin",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "En Merge, ¿qué pasa cuando llego a 2048? ¿Y si deshago para que me salga otra ficha?",
+  "respuesta_corta": "No termina: se ofrece seguir para hacer más puntos, como pidió el profesor. Deshacer restaura también el estado del azar, así que vuelve a salir la misma ficha; no se puede usar para elegirla.",
+  "explicacion": "La partida solo termina cuando no queda un deslizamiento válido (`MergeRules.evaluate()`). La oferta de seguir se dispara una vez al alcanzar el objetivo, por el puerto `ContinueOffer`.\n\nSe fusiona desde el borde de avance y cada ficha una sola vez por jugada: 2 2 2 queda 4 2. La ficha nueva es un 2 (90 %) o un 4 (10 %).\n\nMerge deshace una sola jugada y no rehace (`MoveHistory` con `UndoLimit`); Fit deshace y rehace todo; Lines y Sort no deshacen.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/merge-factory.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-command-memento",
+    "texto": "Ficha 17"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeRules",
+    "texto": "MergeRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeState",
+    "texto": "MergeState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ContinueOffer",
+    "texto": "ContinueOffer"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveHistory",
+    "texto": "MoveHistory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UndoLimit",
+    "texto": "UndoLimit"
+   }
+  ]
+ },
+ {
+  "id": "reglas-lines",
+  "tipo": "¿Por qué no…?",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "Cuando se limpia una línea en Lines, ¿por qué las fichas de arriba no caen?",
+  "respuesta_corta": "Porque no hay gravedad, y el profesor dijo que esa regla no va a cambiar. Por eso no hay un punto de extensión para la gravedad: sería una abstracción sin variación declarada.",
+  "explicacion": "El combo es el número de líneas llenas en cualquier eje tras colocar; se limpia la unión, así una celda compartida se limpia una sola vez. La racha cuenta colocaciones seguidas que limpian.\n\nLa bandeja se rellena con tres piezas solo cuando se coloca la última.\n\nSi algún día se pidiera gravedad, se cambiaría el paso `resolve` de `LinesRules`.",
+  "trampa": "No la presenten como algo que «falta»: es una regla decidida.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-lines/lines-rules.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/application/lines-business-rules.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-LinesRules",
+    "texto": "LinesRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesState",
+    "texto": "LinesState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Streak",
+    "texto": "Streak"
+   }
+  ]
+ },
+ {
+  "id": "azar-con-semilla",
+  "tipo": "¿Por qué…?",
+  "tema": "Reglas de los juegos",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué generan el azar con una semilla y no con `Math.random()`?",
+  "respuesta_corta": "Con semilla la secuencia se puede repetir: deshacer devuelve la misma pieza, una partida guardada se reconstruye y las pruebas son deterministas. Con `Math.random()` nada de eso se podría comprobar.",
+  "explicacion": "`SeededPieceSource` usa `Mulberry32Random` y es inmutable: `nextPiece()` mira la siguiente y `afterDraw()` devuelve la fuente que sigue.\n\nEn Sort cada nivel elige la fuente: semilla fija del nivel, semilla nueva por partida o lista fija (`FixedListPieceSource`, que Fit también usa).\n\nLa fuente del azar entra por `RandomSource`, inyectada desde la raíz.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/random/piece-source.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-SeededPieceSource",
+    "texto": "SeededPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FixedListPieceSource",
+    "texto": "FixedListPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Mulberry32Random",
+    "texto": "Mulberry32Random"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Seed",
+    "texto": "Seed"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RandomSource",
+    "texto": "RandomSource"
+   }
+  ]
+ },
+ {
+  "id": "local-es-el-almacen",
+  "tipo": "¿Por qué no…?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no un repositorio que use la API si hay sesión y el almacenamiento local si no?",
+  "respuesta_corta": "Se descartó: la mezcla y el envío no tendrían dueño y leer el progreso dependería de la red. El local es el almacén de siempre, y `SyncProgress` envía y combina la respuesta por un puerto aparte.",
+  "explicacion": "Se juega sin cuenta sin casos especiales y ninguna pantalla espera a la red.\n\n`SyncProgress` lee la sesión, junta lo anónimo, carga el progreso local, lo envía con `ProgressGateway` y combina la respuesta con `mergeWith`.\n\nLo jugado sin cuenta se combina con la primera cuenta que inicia sesión (`AnonymousAdoption`).",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/progress/sync-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SyncProgress",
+    "texto": "SyncProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressGateway",
+    "texto": "ProgressGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LocalProgressRepository",
+    "texto": "LocalProgressRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AnonymousAdoption",
+    "texto": "AnonymousAdoption"
+   }
+  ]
+ },
+ {
+  "id": "conflicto-de-sync",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "Jugué sin internet en el teléfono y el servidor tiene otro resultado. ¿Cuál gana?",
+  "respuesta_corta": "Gana el mejor, nivel por nivel: más estrellas; si empatan, menos jugadas; si empatan, menos tiempo; en empate total se queda el guardado. El puntaje alto solo sube. No gana «el más reciente».",
+  "explicacion": "La regla está en el dominio de los dos lados: `GameProgress.mergeWith()` en la app (con `ProgressRecord.improves()`) y `PlayerProgress` en la API.\n\nComo solo se guarda lo que mejora, sincronizar varias veces o en otro orden da lo mismo.\n\nSi ganara el último en llegar, un teléfono atrasado borraría récords.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-agregado-progreso",
+    "texto": "Ficha 26"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-record-level",
+    "texto": "Ficha F5"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameProgress",
+    "texto": "GameProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressRecord",
+    "texto": "ProgressRecord"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelResult",
+    "texto": "LevelResult (API)"
+   }
+  ]
+ },
+ {
+  "id": "jugadas-y-nivel",
+  "tipo": "Explícame…",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "Cuando termina una partida, ¿de dónde salen las jugadas y el nivel que se guardan?",
+  "respuesta_corta": "Las jugadas las cuenta el estado que tiene la regla (Fit y Sort; Lines y Merge no las cuentan) y el nivel lo guarda `GameEngine`, porque no cambia durante la partida. La pantalla no calcula nada.",
+  "explicacion": "`MoveResult` lleva el puntaje, las jugadas, el nivel y el tiempo; `FinishGame` los convierte en un `GameResult` según el tipo de juego (`LevelGameEnd` o `EndlessGameEnd`) y los guarda con `SaveProgress`.\n\nLuego calcula las estrellas con el modelo de progreso del nivel y deja la sincronización pendiente para después de mostrar el resultado.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/game/finish-game.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-FinishGame",
+    "texto": "FinishGame"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelGameEnd",
+    "texto": "LevelGameEnd"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-EndlessGameEnd",
+    "texto": "EndlessGameEnd"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SaveProgress",
+    "texto": "SaveProgress"
+   }
+  ]
+ },
+ {
+  "id": "origen-de-los-niveles",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si no hay internet, o si el backend tiene una versión distinta de un nivel?",
+  "respuesta_corta": "Los niveles empaquetados en la app siempre funcionan sin red. Los del backend se suman o los reemplazan: si el nivel está en los dos, gana la versión más alta y, en empate, el empaquetado.",
+  "explicacion": "`CombinedLevelRepository` implementa `LevelRepository` sobre dos repositorios: `BundledLevelRepository` (JSON en `src/adapters/levels`) y `ApiLevelRepository`, que responde con lo último bueno que recibió y refresca en segundo plano. Si el backend falla, quedan los empaquetados.\n\nLa regla de qué copia vale es del dominio: `ChooseLevelCopies`.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/combined-level-repository.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/adapters/levels"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/progress/choose-level-copies.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-CombinedLevelRepository",
+    "texto": "CombinedLevelRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BundledLevelRepository",
+    "texto": "BundledLevelRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApiLevelRepository",
+    "texto": "ApiLevelRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ChooseLevelCopies",
+    "texto": "ChooseLevelCopies"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelDefinition",
+    "texto": "LevelDefinition"
+   }
+  ]
+ },
+ {
+  "id": "niveles-json-builder",
+  "tipo": "Explícame…",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo pasa un archivo JSON a ser un nivel jugable?",
+  "respuesta_corta": "Un lector de la capa 3 lee la sección del archivo y llama los pasos del builder del juego; `LevelDefinition.buildWith()` dirige y `build()` valida y entrega el nivel. El dominio no sabe que venía de un JSON.",
+  "explicacion": "`LevelDefinition` tiene la parte común (id, orden, versión, figura y una sección por juego). Hace de Director: `withTopology()`, luego el lector da cada parte al builder, luego `build()`.\n\nHay dos builders, `FitLevelBuilder` y `SortLevelBuilder`, porque solo ahí se arma algo por partes.\n\nUn nivel nuevo es un archivo más, sin cambiar código del motor.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/progress/level-definition.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/adapters/fit-section-reader.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-builder",
+    "texto": "Ficha 18"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelDefinition",
+    "texto": "LevelDefinition"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ILevelBuilder",
+    "texto": "ILevelBuilder"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FitLevelBuilder",
+    "texto": "FitLevelBuilder"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortLevelBuilder",
+    "texto": "SortLevelBuilder"
+   }
+  ]
+ },
+ {
+  "id": "orden-de-rankings",
+  "tipo": "Explícame…",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo se ordena el ranking y dónde está esa regla?",
+  "respuesta_corta": "Por nivel: estrellas, luego menos jugadas, luego menos tiempo. Global de Lines y Merge: puntaje alto; de Fit y Sort: estrellas totales, niveles completados, jugadas y tiempo. El orden está en el dominio de la API, no en la consulta.",
+  "explicacion": "Cada tipo de resultado sabe decir `isBetterThan()` (`LevelResult`, `Score`, `Standing`) y `RankedBoard` asigna posiciones; los empatados comparten posición.\n\nLos lectores (`DrizzleLeaderboardReader`) traen las filas; la regla no está repartida en ORDER BY.\n\nAsí se prueba sin base de datos.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/ranked-board.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/standing.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-RankedBoard",
+    "texto": "RankedBoard (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Standing",
+    "texto": "Standing (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelResult",
+    "texto": "LevelResult (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-GetGlobalLeaderboardUseCase",
+    "texto": "GetGlobalLeaderboardUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "records-no-por-figura",
+  "tipo": "¿Por qué no…?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "Jugué Lines en cuadrado y en hexágono. ¿Por qué comparten récord y ranking?",
+  "respuesta_corta": "Fue una decisión: récords, logros y ranking son por jugador y por juego. Las otras figuras están para demostrar que el motor se extiende, con pocos niveles de muestra; separar por figura multiplicaría tablas sin un requisito.",
+  "explicacion": "La clave del progreso es usuario y juego (`ProgressKey` en la API).\n\nEs una limitación que se dice de frente: un puntaje en cuadrado y uno en hexágono compiten juntos aunque el tablero sea distinto. Separarlos agregaría la figura a la clave, con su migración y su cambio en la app.",
+  "trampa": "No lo presenten como un descuido ni prometan que «ya separa por figura».",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/progress-key.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-ProgressKey",
+    "texto": "ProgressKey (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   }
+  ]
+ },
+ {
+  "id": "logros",
+  "tipo": "Explícame…",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo se desbloquea un logro sin que cada juego sepa que existen los logros?",
+  "respuesta_corta": "El juego solo registra eventos; `ApplyMove` los publica, un oyente cuenta los que sirven para logros y `ListAchievements` compara los contadores con las metas. Son siete logros, definidos como datos en un solo archivo.",
+  "explicacion": "`AchievementCounterListener` escucha el bus y llama al caso de uso `CountMoveEvent`, que actualiza `AchievementCounters`.\n\nLas metas (`BestCountReached`, `LevelsWon`, `EveryLevelWon`, `TotalCountReached`) se registran en `src/infrastructure/registered-achievements.ts`.\n\nUn logro nuevo con un contador que ya existe es una línea y sus textos.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/registered-achievements.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-observer",
+    "texto": "Ficha 20"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AchievementCounterListener",
+    "texto": "AchievementCounterListener"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CountMoveEvent",
+    "texto": "CountMoveEvent"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ListAchievements",
+    "texto": "ListAchievements"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AchievementCounters",
+    "texto": "AchievementCounters"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelsWon",
+    "texto": "LevelsWon"
+   }
+  ]
+ },
+ {
+  "id": "partida-guardada",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "Cierro la app en medio de una partida. ¿Qué se guarda y qué pasa si no se puede recuperar?",
+  "respuesta_corta": "Se guarda una partida por dueño, juego y figura, solo en el dispositivo, después de cada acción aceptada: la semilla, las jugadas y el tiempo, y se vuelven a jugar. Si no se puede continuar, empieza una nueva sin pantalla de error y queda en la bitácora.",
+  "explicacion": "`LocalGameRepository` escribe el registro con un `MoveCodec` por juego. `ContinueSavedGame` crea la partida con la misma semilla y repite las acciones con `GameEngine.replay()`, y compara valores de control.\n\nLines y Merge guardan además el puntaje pendiente; Fit y Sort, la copia del nivel jugado.\n\nSi cambia una regla de un juego, sube la versión de lo guardado de ese juego.",
+  "trampa": "No digan que se guarda el tablero tal cual: se guardan las jugadas y se repiten.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/local-game-repository.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/game/continue-saved-game.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-LocalGameRepository",
+    "texto": "LocalGameRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ContinueSavedGame",
+    "texto": "ContinueSavedGame"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveCodec",
+    "texto": "MoveCodec"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SavedGameKeeper",
+    "texto": "SavedGameKeeper"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   }
+  ]
+ },
+ {
+  "id": "sesion-jwt",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Progreso y sesión",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué es una sesión en tu proyecto y cuánto dura?",
+  "respuesta_corta": "Es un JWT que emite la API, válido 24 horas, que la app guarda en el almacenamiento seguro del teléfono. `SessionAspect` la exige en lo que la necesita y la olvida si el servidor la da por vencida; jugar no la requiere.",
+  "explicacion": "`Login` pide la sesión por el puerto `AccountGateway` y la guarda con `SessionStore`, que implementa `SessionManager` sobre `SecretStore` (`DeviceSecretStore` en la capa 4).\n\nAl vencer no se pierde el progreso: está en el teléfono y se sincroniza al volver a entrar.\n\nNo hay renovación automática del token: es una limitación que se puede nombrar.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/session-manager.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/adapters/jwt/jwt-token-issuer.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-Login",
+    "texto": "Login"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionManager",
+    "texto": "SessionManager"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SecretStore",
+    "texto": "SecretStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-DeviceSecretStore",
+    "texto": "DeviceSecretStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-JwtTokenIssuer",
+    "texto": "JwtTokenIssuer (API)"
+   }
+  ]
+ },
+ {
+  "id": "sin-pruebas-de-interfaz",
+  "tipo": "¿Por qué no…?",
+  "tema": "Pruebas",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no hay pruebas de las pantallas?",
+  "respuesta_corta": "Se pidió en clase y la clase manda sobre el enunciado escrito. Lo que tiene lógica se prueba por casos de uso y el presentador no importa React; lo visual se revisa a mano, como en esta demo.",
+  "explicacion": "No hay carpeta de pruebas de `app/`. Las de `test/application` corren los casos de uso con su Testing API.\n\nLa limitación honesta: un error de dibujo o de un gesto no lo detecta ninguna prueba.\n\nUna prueba de interfaz además se rompe con cualquier cambio de maquetación: falso positivo, el pilar de resistencia a la refactorización.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "test/application"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/support/testing-api"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-sin-bd",
+    "texto": "Ficha 34"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pruebas-testing-api-app",
+    "texto": "Ficha 32"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePresenter",
+    "texto": "GamePresenter"
+   }
+  ]
+ },
+ {
+  "id": "sin-base-en-memoria",
+  "tipo": "¿Por qué no…?",
+  "tema": "Pruebas",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué no probaron los repositorios con una base de datos en memoria?",
+  "respuesta_corta": "Las pruebas no se conectan a ninguna base, tampoco en memoria: queda acoplada a la infraestructura y deja de dar respuesta rápida. Los repositorios se reemplazan por dobles del mismo puerto, y un lint prohíbe importar la base en `test/`.",
+  "explicacion": "La API arranca las pruebas de endpoint con una URL de base que apunta a un puerto cerrado, así una consulta por error hace fallar la prueba, y usa `overrideProvider` para poner `InMemoryProgressRepository` y compañía.\n\nLa regla `no-restricted-imports` de `vite.config.ts` rechaza PGlite, `pg`, `drizzle-orm` y los adaptadores de Drizzle en las pruebas.\n\nLa limitación: las consultas SQL no las ejercita ninguna prueba.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/support/http/test-app.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "vite.config.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-sin-bd",
+    "texto": "Ficha 34"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pruebas-api-object-mother",
+    "texto": "Ficha 33"
+   }
+  ]
+ },
+ {
+  "id": "juego-sin-tablero",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Extensibilidad",
+  "parcial": "proyecto",
+  "pregunta": "¿Y si les pido un juego sin tablero, como Angry Birds?",
+  "respuesta_corta": "Hoy no está construido: la fábrica, el registro, el presentador y la pantalla suponen un tablero. Se reutilizan los casos de uso, los aspectos, el progreso, los eventos y la sesión, pero habría que subir un contrato de «módulo de juego» por encima del tablero.",
+  "explicacion": "Habría que editar `IVariantFactory` (que exige `createBoard`), `RegisteredGame`, `GamePresenter`, `GameStage`, la raíz y la pantalla de juego.\n\nLa arquitectura favorece el cambio, no lo garantiza: se prepararon los ejes declarados (celda, forma, jugada, resolución, piezas, fin, progreso, deshacer), no todos los posibles.",
+  "trampa": "No digan que «solo es un juego más». Digan qué se reutiliza y qué no.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/factory/variant-factory.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RegisteredGame",
+    "texto": "RegisteredGame"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePresenter",
+    "texto": "GamePresenter"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   }
+  ]
+ },
+ {
+  "id": "otras-variaciones",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Extensibilidad",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si pido un tablero 3D, MongoDB o una versión de escritorio?",
+  "respuesta_corta": "3D es un tipo de coordenada y una topología más. MongoDB son adaptadores nuevos detrás de los mismos puertos. Escritorio ya compila como web con `pnpm web:build`, aunque no es un entregable: cambiaría solo la capa 4.",
+  "explicacion": "3D: `GridTopology` y una fábrica de geometría nueva; el tablero y el motor no cambian. El dibujo en pantalla sí hay que hacerlo.\n\nMongoDB: repositorios y lectores de ranking nuevos en la API, y el cableado de `AppModule`. El candado y las consultas son del adaptador.\n\nEscritorio: la exportación web abre las pantallas; los controles pensados para el dedo se revisarían.",
+  "trampa": "Con 3D no prometan que «no se toca nada»: lo visual es trabajo nuevo.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GridTopology",
+    "texto": "GridTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GeometryFactory",
+    "texto": "GeometryFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressRepository",
+    "texto": "ProgressRepository (API)"
+   },
+   {
+    "tipo": "escenario",
+    "id": "app~new-geometry",
+    "texto": "Escenario: geometría nueva"
+   },
+   {
+    "tipo": "escenario",
+    "id": "api~database-engine",
+    "texto": "Escenario: otra base de datos"
+   }
+  ]
+ },
+ {
+  "id": "quinto-juego",
+  "tipo": "Explícame…",
+  "tema": "Extensibilidad",
+  "parcial": "proyecto",
+  "pregunta": "Agréguenme un quinto juego: díganme paso a paso qué crean y qué tocan.",
+  "respuesta_corta": "Carpeta nueva en `domain/variants`: celda, jugada, estado, reglas, puntuación y fábrica; mapeador en adaptadores, dibujo y controles en infraestructura, y una entrada en `registeredGames()`. No se tocan el motor, los casos de uso ni los otros juegos.",
+  "explicacion": "En orden: (1) la carpeta de la variante; (2) celda, jugada y estado que implementa `BoardState`; (3) reglas que extienden `BaseGameRules`; (4) puntuación con `IScoringPolicy`; (5) fábrica con su `GameId` e `isFor()`; (6) nivel y builder si tiene niveles; (7) eventos propios si hacen falta; (8) mapeador de estado; (9) renderizador y controles; (10) `registered(...)`; (11) una partida guardada de muestra; (12) las pruebas de sus reglas.\n\nFuera de las carpetas nuevas: el registro y los textos en español e inglés; solo si hace falta, logros, niveles empaquetados, mapa y tema.",
+  "trampa": "Olvidar el paso del registro y los textos, o decir que hay que tocar el motor.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "docs/EXTENSIBILITY.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/registered-games.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardState",
+    "texto": "BoardState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRegistry",
+    "texto": "GameRegistry"
+   },
+   {
+    "tipo": "escenario",
+    "id": "app~fifth-variant",
+    "texto": "Escenario: quinto juego"
+   }
+  ]
+ },
+ {
+  "id": "variaciones-del-jurado",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Extensibilidad",
+  "parcial": "proyecto",
+  "pregunta": "Cambien ahora el tamaño del tablero, la política de puntuación o la forma de una pieza. ¿Qué tocan?",
+  "respuesta_corta": "Tamaño: la constante `LINES_BOARD` o `MERGE_BOARD`, o el radio del nivel en Sort. Puntuación: una `IScoringPolicy` o un decorador en la carpeta del juego. Pieza: los datos del nivel de Fit o las formas del registro en Lines. Ni el motor ni los casos de uso.",
+  "explicacion": "Las constantes y las formas de Lines están en `src/infrastructure/registered-games.ts`; las piezas de Fit en los JSON de `src/adapters/levels`.\n\nLa puntuación nueva la devuelve `createScoring()` de la fábrica y se prueba jugando un turno con `ApplyMove`.\n\nAdemás sube la versión de lo guardado del juego que cambia, se ajusta su partida de muestra y se regenera el texto de los diagramas.\n\nSe ensayaron las tres: unos diez archivos cada una, contando pruebas y diagramas.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/registered-games.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/EXTENSIBILITY.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IScoringPolicy",
+    "texto": "IScoringPolicy"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ScoringDecorator",
+    "texto": "ScoringDecorator"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   }
+  ]
+ },
+ {
+  "id": "empresa-o-aplicacion",
+  "tipo": "Explícame…",
+  "tema": "Reglas de negocio",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo deciden si una regla va en el dominio o en el caso de uso?",
+  "respuesta_corta": "Con la prueba de la señora Carmen: si la regla valdría en papel, es de empresa y va en el dominio (las diez fichas de Sort). Si nombra sesión, guardado o red, es de aplicación (sincronizar). Que un caso de uso la llame no la cambia.",
+  "explicacion": "De empresa: la cascada de Sort, las fusiones de Merge, las líneas de Lines, las estrellas, qué resultado es mejor.\n\nDe aplicación: `SyncProgress`, guardar al terminar (`FinishGame`), exigir sesión, la bitácora, la versión de lo guardado.\n\nCasos especiales que conviene saber: los tamaños de tablero, el 2048 y la lista de logros son valores de empresa escritos como configuración en la capa 4.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-sort/sort-rules.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/progress/sync-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SyncProgress",
+    "texto": "SyncProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FinishGame",
+    "texto": "FinishGame"
+   }
+  ]
+ },
+ {
+  "id": "diagramas-usa-entre-capas",
+  "tipo": "¿Por qué…?",
+  "tema": "UML y relaciones",
+  "parcial": "proyecto",
+  "pregunta": "En sus diagramas casi todo es una flecha de uso, aunque sea un atributo. ¿Por qué no hay más agregaciones?",
+  "respuesta_corta": "Seguimos la solución que dio el profesor: entre capas todo es «usa», con el nombre del atributo y la multiplicidad. El rombo lleno queda para la parte que solo existe dentro del todo y el hueco para un decorador y lo que envuelve.",
+  "explicacion": "Así `GameEngine` muestra `rules 1`, `scoring 1`, `history 0..1` y un rombo lleno hacia su estado. El decorador lleva rombo hueco hacia la interfaz que envuelve.\n\nNo hay marcos punteados de agregado en la app, porque el marco es como el curso dibuja un agregado, y eso solo lo tiene la API.\n\nSi el profesor prefiere la notación de agregación para un atributo que llega por constructor, la relación es la misma: cambia el adorno, no el diseño.",
+  "trampa": "No contradigan el diagrama que tienen abierto: expliquen primero su leyenda.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "docs/architecture/classes.md"
+   },
+   {
+    "repo": "api",
+    "ruta": "docs/architecture/classes.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ScoringDecorator",
+    "texto": "ScoringDecorator"
+   }
+  ]
+ },
+ {
+  "id": "rel-composicion",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "¿Dónde hay una composición en tu proyecto? Justifícala.",
+  "respuesta_corta": "`GameEngine` y el estado de la partida: el motor guarda su propia copia del estado inicial, ese estado pertenece a un solo `MatchId` y no vive fuera de la partida. Por eso va con rombo lleno en el motor.",
+  "explicacion": "En `start()` el motor comprueba que el estado sea de su partida y guarda `copy(initial)`. Nadie más tiene esa copia: para leerla se pide una foto (`snapshot()`).\n\nOtro caso: `Board` crea dentro de sí sus `BoardSpace`, que no tienen sentido sin el tablero.\n\nLa pregunta que decide es quién crea la parte y si sobrevive o se comparte en este sistema.",
+  "trampa": "«Es obligatorio en el constructor» no es composición: lo que llega desde afuera no lo es.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/game-engine.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/board/board.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-game-engine",
+    "texto": "Ficha 8"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardState",
+    "texto": "BoardState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardSpace",
+    "texto": "BoardSpace"
+   }
+  ]
+ },
+ {
+  "id": "rel-motor-reglas",
+  "tipo": "¿Por qué no…?",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "El motor no funciona sin reglas. ¿Por qué entonces no es composición entre `GameEngine` e `IGameRules`?",
+  "respuesta_corta": "Porque el motor no las crea: las recibe por constructor ya hechas por la fábrica de variante, y depende de la interfaz. Es un atributo que llega desde afuera; las reglas son la estrategia y el motor no es su dueño.",
+  "explicacion": "`GameFactory.createGame()` pide `createRules()` a la `IVariantFactory`, las envuelve en `TimedRulesDecorator` si hay reloj, y las pasa a `new GameEngine(…)`.\n\nCon el algoritmo de relaciones, un atributo inyectado es agregación; en nuestros diagramas se dibuja como uso con `rules 1`, según la solución del profesor para las estrategias.\n\nLo mismo vale para `scoring`, `history` y `timer`.",
+  "trampa": "Justificar con el mundo real («un motor sin reglas no es un motor»). Se justifica con quién hace el `new`.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/factory/game-factory.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-game-engine",
+    "texto": "Ficha 8"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameFactory",
+    "texto": "GameFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IScoringPolicy",
+    "texto": "IScoringPolicy"
+   }
+  ]
+ },
+ {
+  "id": "rel-historia-comandos",
+  "tipo": "Explícame…",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "¿Qué relación hay entre la historia y los comandos? ¿Quién hace el `new` del comando?",
+  "respuesta_corta": "El `new MoveCommand` lo hace `GameEngine` en `tryPlay()`; `MoveHistory` lo recibe por `record()` y guarda cero o muchos (`done 0..*`). La historia depende de la interfaz `UndoableCommand`, no de `MoveCommand`.",
+  "explicacion": "El motor crea el comando, el comando juega el turno y, si fue aceptado y la partida sigue, se registra. Si la jugada terminó la partida, la historia se vacía.\n\nQue la historia no haga el `new` es la razón para no dibujar composición ahí: recibe los comandos y los ordena.\n\n`MoveCommand` guarda un receptor (`ReversibleGame`) para devolverle la foto al motor sin conocer su clase.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/history/move-history.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-command-memento",
+    "texto": "Ficha 17"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveHistory",
+    "texto": "MoveHistory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveCommand",
+    "texto": "MoveCommand"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UndoableCommand",
+    "texto": "UndoableCommand"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ReversibleGame",
+    "texto": "ReversibleGame"
+   }
+  ]
+ },
+ {
+  "id": "rel-fabrica-producto",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "¿Qué relación hay entre `LinesFactory` y las reglas que crea? ¿Es composición?",
+  "respuesta_corta": "Es uso con «create»: la fábrica hace el `new LinesRules`, lo devuelve y no lo guarda. Lo que se crea y se entrega no es parte de la fábrica.",
+  "explicacion": "En cambio `LinesFactory` sí guarda como atributos la geometría y los ajustes, que recibe por constructor.\n\nLa fábrica realiza `IVariantFactory` (línea punteada con triángulo) y usa a sus productos.\n\nComposición exigiría que la fábrica guardara el producto y que este muriera con ella.",
+  "trampa": "Ver un `new` y dibujar rombo lleno.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-lines/lines-factory.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesFactory",
+    "texto": "LinesFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesRules",
+    "texto": "LinesRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GeometryFactory",
+    "texto": "GeometryFactory"
+   }
+  ]
+ },
+ {
+  "id": "rel-decorador-rombo",
+  "tipo": "Ábreme…",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "Ábreme un decorador y dibújame sus dos relaciones con la interfaz.",
+  "respuesta_corta": "`ScoringDecorator` es una `IScoringPolicy` (realización) y tiene una `IScoringPolicy` (rombo hueco, cardinalidad 1). Por eso se pueden apilar; `ComboMultiplierDecorator` solo extiende y agrega el bono.",
+  "explicacion": "La clase abstracta delega en `inner.score()`; la concreta llama a `super.score()` y suma lo suyo. Si no delegara, se perdería el puntaje base.\n\nLa subclase no vuelve a dibujar el rombo: hereda el atributo.\n\nEn el juego: `new ComboMultiplierDecorator(new LinesScoring())`.",
+  "trampa": "Poner `*` en la cardinalidad: un decorador envuelve a uno solo. Las capas salen de la realización.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/scoring-decorator.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ScoringDecorator",
+    "texto": "ScoringDecorator"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ComboMultiplierDecorator",
+    "texto": "ComboMultiplierDecorator"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IScoringPolicy",
+    "texto": "IScoringPolicy"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesScoring",
+    "texto": "LinesScoring"
+   }
+  ]
+ },
+ {
+  "id": "rel-composite-dos-flechas",
+  "tipo": "Explícame…",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "Muéstrame tu Composite. ¿Cuántas relaciones tiene el nodo compuesto con la interfaz?",
+  "respuesta_corta": "Dos: `ShapeGroup` es un `ShapeNode` (realización) y tiene varios `ShapeNode` (`children`). La primera permite meter grupos dentro de grupos; `CellNode` es la hoja.",
+  "explicacion": "En el curso el «tiene muchos» se dibuja como agregación `*`; en el diagrama del proyecto aparece como `children 0..*`, porque ahí los rombos quedan solo para composición y decorador. En el código, un grupo exige al menos un hijo.\n\n`cells()` junta las celdas de cada hijo y `area()` suma sus áreas: el grupo delega el mismo mensaje.\n\nLas figuras de Fit y las formas de las piezas se arman así.",
+  "trampa": "Dibujar solo el «tiene»: sin la realización, un grupo no puede contener otro grupo.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/geometry/shape-node.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-composite",
+    "texto": "Ficha 19"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeNode",
+    "texto": "ShapeNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CellNode",
+    "texto": "CellNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeGroup",
+    "texto": "ShapeGroup"
+   }
+  ]
+ },
+ {
+  "id": "rel-uso",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "Dame un ejemplo de dependencia (uso) sin atributo en tu código.",
+  "respuesta_corta": "`ApplyMove` y `MoveResult`: el caso de uso arma el resultado y lo devuelve, pero no lo guarda. Como no hay atributo de ese tipo, es uso y nunca lleva rombo.",
+  "explicacion": "También son uso el parámetro `move` de `tryPlay()` y las variables locales como `MoveCommand`.\n\nEl orden para decidir: primero `extends` o `implements`; luego si hay un atributo; solo si lo hay se piensa en asociación, agregación o composición.",
+  "trampa": "Poner rombo porque una clase «trabaja con» otra, sin atributo.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/game/apply-move.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveResult",
+    "texto": "MoveResult"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRepository",
+    "texto": "GameRepository"
+   }
+  ]
+ },
+ {
+  "id": "rel-herencia-realizacion",
+  "tipo": "Explícame…",
+  "tema": "UML y relaciones",
+  "parcial": 1,
+  "pregunta": "En el turno del juego, ¿dónde hay herencia y dónde realización?",
+  "respuesta_corta": "`BaseGameRules` realiza `IGameRules` (implements) y `SortRules` hereda de `BaseGameRules` (extends). El motor conoce solo la interfaz, así puede recibir también `TimedRulesDecorator`, que la realiza sin heredar de la base.",
+  "explicacion": "Las cuatro reglas (`LinesRules`, `FitRules`, `SortRules`, `MergeRules`) heredan la base porque comparten código: el orden del turno y `noValidMove()`.\n\n`TimedRulesDecorator` no comparte ese código: envuelve cualquier `IGameRules`.\n\nLa herencia se usa donde hay comportamiento común real; para el contrato basta la interfaz.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/rules.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-TimedRulesDecorator",
+    "texto": "TimedRulesDecorator"
+   }
+  ]
+ },
+ {
+  "id": "abstracta-interfaz-generico",
+  "tipo": "Explícame…",
+  "tema": "Abstracta, interfaz y genérico",
+  "parcial": 1,
+  "pregunta": "¿Cuándo usaron interfaz, cuándo clase abstracta y cuándo genérico? Con ejemplos.",
+  "respuesta_corta": "`IGameRules` es interfaz: solo el contrato que el motor necesita. `BaseGameRules` es abstracta: tiene código común, el orden del turno. `Board<TCell, TCoord, TAxis>` es genérico: el mismo código sirve para cualquier celda y coordenada.",
+  "explicacion": "La pregunta para elegir: ¿varía el comportamiento (interfaz), hay además código compartido (abstracta) o el código es igual y solo cambian los tipos (genérico)?\n\nSe combinan: `IGameRules<TMove, TState>` es interfaz y genérica; `ScoringDecorator` es abstracta y genérica.\n\nSin genéricos habría un tablero por juego o celdas sin tipo.",
+  "trampa": "Decir que la clase abstracta es «una interfaz con más cosas»: se justifica solo si hay estado o código común.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   }
+  ]
+ },
+ {
+  "id": "delegacion-composite",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Abstracta, interfaz y genérico",
+  "parcial": 1,
+  "pregunta": "¿`area()` de un grupo de figuras es recursión o delegación?",
+  "respuesta_corta": "Delegación recursiva: el grupo no se llama a sí mismo, les manda `area()` a sus hijos, que pueden ser hojas u otros grupos. La hoja responde 1. El grupo no tiene valor propio que sumar.",
+  "explicacion": "`ShapeGroup.area()` mapea los hijos y los reduce con `plus`; `CellNode.area()` devuelve `Area.of(1)`.\n\nLa regla que se cumple: nunca olvidar el valor propio del compuesto; aquí ese valor no existe porque el grupo no ocupa celdas, solo sus hojas.",
+  "trampa": "Llamarlo «recursión» a secas, o pedirle al hijo su atributo en lugar de su método.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/geometry/shape-node.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-composite",
+    "texto": "Ficha 19"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeGroup",
+    "texto": "ShapeGroup"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CellNode",
+    "texto": "CellNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Area",
+    "texto": "Area"
+   }
+  ]
+ },
+ {
+  "id": "funciones-orden-superior",
+  "tipo": "Ábreme…",
+  "tema": "Abstracta, interfaz y genérico",
+  "parcial": 1,
+  "pregunta": "Ábreme un lugar donde usen funciones de orden superior.",
+  "respuesta_corta": "`wrapInAspects()` usa `reduceRight` sobre una lista de funciones que envuelven casos de uso. También `ProgressRepository.update()`, que recibe la función que cambia el progreso, para leer y escribir en un solo paso.",
+  "explicacion": "Cada aspecto es una función de `UseCase` a `UseCase`. Se reduce desde la derecha para que el primero de la lista quede por fuera: por eso `LoggingAspect` va primero.\n\n`SortRules` usa `reduce` para elegir la pila destino.\n\nEn `update()`, el repositorio controla cuándo leer y guardar, y quien llama pone solo la regla (`mergeWith`).",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/aspects/use-case-aspect.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/ports/progress-repository.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "fn-decorate",
+    "texto": "Ficha F3"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressRepository",
+    "texto": "ProgressRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   }
+  ]
+ },
+ {
+  "id": "solid-srp",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "¿Dónde aplican responsabilidad única y dónde se habría violado?",
+  "respuesta_corta": "`LoggingAspect` solo registra: `ApplyMove` no escribe bitácora. Si cada caso de uso registrara, cambiar el formato obligaría a tocar todos, y cada uno tendría dos razones de cambio.",
+  "explicacion": "Otra separación: las reglas deciden qué es válido, `IScoringPolicy` cuánto vale, `GamePresenter` cómo se muestra y el repositorio dónde se guarda. Cada cambio lo pide alguien distinto.\n\nSe corrige con una clase por razón de cambio, no con una interfaz por método.\n\nUn punto que un profesor puede señalar: `CompositionRoot` es grande. Su única razón de cambio es cómo se arman las piezas.",
+  "trampa": "Arreglar SRP con interfaces, o nombrar la responsabilidad como «hace muchas cosas» sin decir quién pediría cada cambio.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-logging-aspect",
+    "texto": "Ficha 3"
+   },
+   {
+    "tipo": "ficha",
+    "id": "capas-raiz-composicion",
+    "texto": "Ficha 22"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LoggingAspect",
+    "texto": "LoggingAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   }
+  ]
+ },
+ {
+  "id": "solid-ocp",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "¿Dónde está abierto-cerrado y dónde se rompería?",
+  "respuesta_corta": "Un juego nuevo implementa `IVariantFactory` y se registra; el motor no cambia porque nunca pregunta qué juego es. Se rompería con un `switch` sobre el `GameId` dentro del motor o de `ApplyMove`.",
+  "explicacion": "Otro ejemplo: el bono de combo envuelve a `LinesScoring` sin modificarla.\n\nLo vigila `test/gates/engine-game-id-gate.test.ts`: ningún `if`, `switch` ni tabla en el motor lee el id.\n\nLímite honesto: el registro (`registered-games.ts`) y los textos sí se editan; es el único punto de la lista de juegos.",
+  "trampa": "Decir «no se toca nada»: se edita el registro.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "test/gates/engine-game-id-gate.test.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ComboMultiplierDecorator",
+    "texto": "ComboMultiplierDecorator"
+   }
+  ]
+ },
+ {
+  "id": "solid-isp",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "Dame un ejemplo de segregación de interfaces.",
+  "respuesta_corta": "Deshacer y rehacer son dos interfaces: `IUndoable` e `IRedoable`. Merge deshace y no rehace; con una sola tendría un `redo()` vacío o que lanza. Igual `IRandomSeeded` está aparte de `IPieceSource`.",
+  "explicacion": "`MoveHistory` implementa `IUndoable`; `RedoableHistory` la extiende e implementa además `IRedoable`. `redoable()` devuelve la capacidad o nada.\n\n`FixedListPieceSource`, la de Fit, no tiene semilla y no la declara.\n\nEn la API, `LevelRepository` se parte en cuatro interfaces de rol.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/history/undo-capabilities.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-command-memento",
+    "texto": "Ficha 17"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IUndoable",
+    "texto": "IUndoable"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IRedoable",
+    "texto": "IRedoable"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveHistory",
+    "texto": "MoveHistory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RedoableHistory",
+    "texto": "RedoableHistory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IRandomSeeded",
+    "texto": "IRandomSeeded"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelLister",
+    "texto": "LevelLister (API)"
+   }
+  ]
+ },
+ {
+  "id": "solid-lsp",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "¿Qué pasa si cambio las reglas de Sort por las de Merge dentro del motor? ¿Y dónde podrían violar Liskov?",
+  "respuesta_corta": "El motor funciona con cualquier `IGameRules` que respete el contrato: un turno rechazado no cambia el estado y uno aceptado devuelve un resultado. Se violaría con una regla que modifique la partida al preguntar `accepts()` o que exija un orden propio.",
+  "explicacion": "Las cuatro reglas heredan el mismo `playTurn()`, así que no pueden alterar el orden. Lo que sí deben respetar es el tipo de `TMove` y `TState`, y eso lo garantiza el genérico: no compila mezclar reglas de Sort con un estado de Merge.\n\nEl genérico del caso de uso ayuda aquí: cada uno declara su `TRequest` y `TResponse`, sin sobrescribir parámetros con tipos más estrictos.",
+  "trampa": "LSP no es «se puede heredar»: es que el subtipo cumple el contrato del tipo base sin sorpresas.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   }
+  ]
+ },
+ {
+  "id": "solid-dip",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "¿Dónde aplican inversión de dependencias? ¿Qué es alto nivel aquí?",
+  "respuesta_corta": "Alto nivel es lo que el jugador quiere hacer: sincronizar su progreso. `SyncProgress` depende de `ProgressGateway`, `ProgressRepository` y `SessionStore`; HTTP y el almacenamiento, el bajo nivel, implementan esas interfaces y los inyecta la raíz.",
+  "explicacion": "Se habría violado con un `new ApiProgressGateway()` o una llamada HTTP dentro del caso de uso.\n\nEs «inversión» porque el `import` del adaptador apunta hacia la abstracción de la aplicación, aunque la llamada vaya hacia afuera.\n\nLos `new` concretos están en `CompositionRoot`.",
+  "trampa": "Invertir quién es el alto nivel: no es «lo que está más arriba en la pantalla», es la regla del negocio.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/progress/sync-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "ficha",
+    "id": "capas-raiz-composicion",
+    "texto": "Ficha 22"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SyncProgress",
+    "texto": "SyncProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressGateway",
+    "texto": "ProgressGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApiProgressGateway",
+    "texto": "ApiProgressGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   }
+  ]
+ },
+ {
+  "id": "demeter-cadenas",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "En `SortRules` hay `state.snapshot().boardCopy().coordinates()`. ¿No viola la Ley de Demeter?",
+  "respuesta_corta": "Es una cadena y conviene reconocerlo. Lo que se recorre es una foto y una copia del tablero, solo para leer: no se alcanza ni se modifica nada interno del estado. Si fuera para cambiar algo, habría que pedírselo al estado.",
+  "explicacion": "Para escribir, las reglas usan operaciones de negocio del estado: `placeStack()`, `moveRun()`, `clearStack()`.\n\nLa mejora posible es que el estado ofrezca directamente `coordinates()`, con el costo de más métodos de paso.\n\nEn la raíz hay otra, `registry(figure).gameOf(gameId).kind.route`, y está envuelta en `gameRoute()` para que las pantallas no la repitan.",
+  "trampa": "Negar que es una cadena. La regla es «no hables con extraños», no «prohibido usar dos puntos».",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-sort/sort-rules.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortState",
+    "texto": "SortState"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   }
+  ]
+ },
+ {
+  "id": "demeter-builder",
+  "tipo": "¿Por qué no…?",
+  "tema": "SOLID y Demeter",
+  "parcial": 1,
+  "pregunta": "La cadena del builder encadena varios puntos. ¿Por qué no viola Demeter?",
+  "respuesta_corta": "Porque cada paso devuelve el mismo builder: sigo hablando con el mismo objeto, no con los internos de otro. En `BoardBuilder`, `withRegion()` devuelve el builder y solo `build()` entrega el producto.",
+  "explicacion": "`new BoardBuilder(geometry).withRegion(size).build(id)`.\n\nDemeter se viola cuando cada punto devuelve un objeto distinto y voy conociendo la estructura interna de otro.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/board/board-builder.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-builder",
+    "texto": "Ficha 18"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardBuilder",
+    "texto": "BoardBuilder"
+   }
+  ]
+ },
+ {
+  "id": "strategy-o-state",
+  "tipo": "Explícame…",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "`IGameRules` y `GamePhase` se ven igual en el diagrama. ¿Cuál es Strategy y cuál State?",
+  "respuesta_corta": "Lo separa quién decide el cambio. Las reglas las elige alguien de afuera al crear la partida y no cambian: Strategy. La fase la cambia el propio juego mientras se juega, de jugando a resolviendo o terminado: State.",
+  "explicacion": "`GameFactory` inyecta las reglas en el motor, que delega sin ningún `if` por juego.\n\nEn State, el objeto actual decide el siguiente: `current = current.beginTurn()`, `current.pause()`. El mismo pedido se responde distinto: en `PausedPhase`, `beginTurn()` lanza.",
+  "trampa": "Distinguirlos por el diagrama: la estructura es la misma, la diferencia es la intención.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePhase",
+    "texto": "GamePhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-PlayingPhase",
+    "texto": "PlayingPhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-PausedPhase",
+    "texto": "PausedPhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   }
+  ]
+ },
+ {
+  "id": "strategy-o-decorator",
+  "tipo": "¿Por qué…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "¿Por qué el combo es un Decorator y no otra Strategy de puntuación?",
+  "respuesta_corta": "Porque se suma a la puntuación base en vez de reemplazarla. La Strategy se elige una por juego; el decorador se apila. Como otra estrategia habría tenido que copiar la puntuación de Lines.",
+  "explicacion": "`createScoring()` de `LinesFactory` devuelve `new ComboMultiplierDecorator(new LinesScoring())`.\n\nUn segundo bono sería otro decorador alrededor, sin tocar los dos que existen. El orden importa si un bono multiplica y otro suma.\n\nLa pregunta que los separa: ¿las opciones se acumulan o se elige una?",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ComboMultiplierDecorator",
+    "texto": "ComboMultiplierDecorator"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesScoring",
+    "texto": "LinesScoring"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IScoringPolicy",
+    "texto": "IScoringPolicy"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LinesFactory",
+    "texto": "LinesFactory"
+   }
+  ]
+ },
+ {
+  "id": "strategy-quien-elige",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Patrones",
+  "parcial": 1,
+  "pregunta": "En tu Strategy no veo un setEstrategia(). ¿Quién la elige entonces?",
+  "respuesta_corta": "La elige quien arma la partida: la fábrica de la variante crea las reglas y la puntuación y se inyectan por constructor. No se cambian a mitad de partida, así que un setter sobraría y permitiría mezclar juegos.",
+  "explicacion": "El cliente que elige es la configuración: el jugador escoge el juego, el registro da la fábrica y `GameFactory` construye el motor con su familia.\n\nEl motor delega (`this.rules.playTurn`, `this.scoring.score`) sin saber cuál es.",
+  "trampa": "Decir que sin setter no es Strategy: lo esencial es que los algoritmos sean intercambiables detrás de una interfaz y que el contexto delegue.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameFactory",
+    "texto": "GameFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   }
+  ]
+ },
+ {
+  "id": "abstract-factory-o-factory-method",
+  "tipo": "¿Por qué…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "¿Por qué `IVariantFactory` es Abstract Factory y no Factory Method?",
+  "respuesta_corta": "Porque crea una familia que tiene que combinar: reglas, puntuación, tablero, estado, piezas e historial del mismo juego. Factory Method crea un solo producto; con fábricas sueltas se podrían mezclar reglas de Sort con un estado de Merge.",
+  "explicacion": "Hay una fábrica por familia (`LinesFactory`, `FitFactory`, `SortFactory`, `MergeFactory`) y un método por producto.\n\n`GeometryFactory` es la otra: coordenada, topología y formas de piezas de la misma figura.\n\nEn la API no hay Abstract Factory: `LevelValidator.sectionOf()` crea un solo producto, es un Factory Method.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "ficha",
+    "id": "gen-variant-factory",
+    "texto": "Ficha 10"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GeometryFactory",
+    "texto": "GeometryFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelValidator",
+    "texto": "LevelValidator (API)"
+   }
+  ]
+ },
+ {
+  "id": "builder-o-factory",
+  "tipo": "¿Por qué…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "¿Por qué los niveles usan Builder y el juego usa fábrica?",
+  "respuesta_corta": "El nivel se arma por partes y en orden y se valida al final (figura, piezas, solución, estrellas): Builder. La fábrica responde qué piezas del mismo juego crear, cada una en una llamada.",
+  "explicacion": "`FitLevelBuilder.build()` falla si falta un paso o si la solución no cubre la figura.\n\nNo se usó Builder en objetos que solo tienen muchos campos: para eso basta `of()` o el constructor, como en `GameResult`.\n\nLa Testing API de las pruebas también es un Builder.",
+  "trampa": "Justificar Builder con «tiene muchos atributos».",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-builder",
+    "texto": "Ficha 18"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-abstract-factory",
+    "texto": "Ficha 15"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FitLevelBuilder",
+    "texto": "FitLevelBuilder"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelDefinition",
+    "texto": "LevelDefinition"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IVariantFactory",
+    "texto": "IVariantFactory"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardBuilder",
+    "texto": "BoardBuilder"
+   }
+  ]
+ },
+ {
+  "id": "composite-o-decorator",
+  "tipo": "Explícame…",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "`ShapeGroup` y `ScoringDecorator` envuelven a su propia interfaz. ¿Qué los diferencia?",
+  "respuesta_corta": "La cardinalidad y el propósito. El grupo tiene muchos hijos y forma un árbol para tratar igual la parte y el todo; el decorador envuelve exactamente uno y le agrega comportamiento.",
+  "explicacion": "`ShapeGroup` junta celdas y suma áreas de todos sus hijos. `ComboMultiplierDecorator` llama a su único `inner` y le suma el bono.\n\nLos dos realizan la interfaz que contienen, por eso el diagrama se parece.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-composite",
+    "texto": "Ficha 19"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-strategy-decorator",
+    "texto": "Ficha 14"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeGroup",
+    "texto": "ShapeGroup"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ScoringDecorator",
+    "texto": "ScoringDecorator"
+   }
+  ]
+ },
+ {
+  "id": "composite-o-iterator",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "Para saber las celdas de una pieza, ¿por qué no un Iterator en vez de Composite?",
+  "respuesta_corta": "Porque quiero tratar igual una celda suelta y un grupo y obtener un resultado del todo (área, celdas, giro). Iterator sirve para recorrer elementos uno por uno sin ver la estructura, como la fuente de piezas.",
+  "explicacion": "El grupo además rota y traslada devolviendo un grupo nuevo, operaciones que un iterador no ofrece.\n\nEl proyecto usa los dos donde toca: Composite en `ShapeNode`, Iterator en `IPieceSource` y en `Board.line()`.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-composite",
+    "texto": "Ficha 19"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ShapeNode",
+    "texto": "ShapeNode"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IPieceSource",
+    "texto": "IPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   }
+  ]
+ },
+ {
+  "id": "iterator-donde",
+  "tipo": "Ábreme…",
+  "tema": "Patrones",
+  "parcial": 1,
+  "pregunta": "¿Dónde tienen un Iterator y dónde queda la posición del recorrido?",
+  "respuesta_corta": "`IPieceSource` se recorre con `Symbol.iterator`, y `Board.line()`, `ring()` y `neighborhood()` son generadores. La posición vive en cada iterador, no en la colección, así dos clientes pueden recorrer a la vez.",
+  "explicacion": "`piecesFrom()` avanza con `afterDraw()`, que devuelve otra fuente sin modificar la original.\n\n`validMoves()` es un generador perezoso: para saber si queda alguna jugada basta con la primera.\n\n`ring()` hoy no lo usa nadie; se mantiene porque el enunciado nombra ejes, anillos y vecindad. Es código sin consumidor y se dice así.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/random/piece-source.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/board/board.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-IPieceSource",
+    "texto": "IPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SeededPieceSource",
+    "texto": "SeededPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FixedListPieceSource",
+    "texto": "FixedListPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   }
+  ]
+ },
+ {
+  "id": "observer-donde",
+  "tipo": "Explícame…",
+  "tema": "Patrones",
+  "parcial": 1,
+  "pregunta": "Muéstrame el Observer: ¿quién es el sujeto, quiénes observan y qué les pasan?",
+  "respuesta_corta": "`GameEventBus` mantiene la lista y ofrece `subscribe()`, que devuelve cómo desuscribirse. Observan `AudioManager` y `AchievementCounterListener`, que reciben el evento completo en `onEvent()`.",
+  "explicacion": "El motor no avisa a nadie: registra eventos, `ApplyMove` los toma con `takeEvents()` y los publica por el puerto `GameEventPublisher`. Así el dominio no conoce audio ni logros.\n\nA diferencia del esquema del curso, no se pasa el sujeto (actualizar(this)) sino un evento con sus datos, para que el oyente no tenga acceso a la partida.\n\nSi un oyente falla, el resto recibe el evento y la jugada sigue siendo válida.",
+  "trampa": "Decir que el motor es el sujeto que notifica: la lista la tiene el bus.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/game-event-bus.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-observer",
+    "texto": "Ficha 20"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventBus",
+    "texto": "GameEventBus"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventPublisher",
+    "texto": "GameEventPublisher"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventListener",
+    "texto": "GameEventListener"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AudioManager",
+    "texto": "AudioManager"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AchievementCounterListener",
+    "texto": "AchievementCounterListener"
+   }
+  ]
+ },
+ {
+  "id": "observer-o-state",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "Cuando la partida termina, ¿por qué el sonido es Observer y el fin de partida State?",
+  "respuesta_corta": "Son dos cosas: el motor cambia su propio comportamiento (ya no acepta jugadas), eso es State; y avisa que terminó para que otros reaccionen, eso es Observer. El audio no cambia cómo se comporta el motor.",
+  "explicacion": "`GameOverPhase` y `VictoryPhase` rechazan jugadas y deshacer. A la vez se registra `GameEnded`, que el bus entrega al audio.\n\nPregunta que los separa: ¿el sujeto solo avisa o cambia su comportamiento?",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pat-observer",
+    "texto": "Ficha 20"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameOverPhase",
+    "texto": "GameOverPhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-VictoryPhase",
+    "texto": "VictoryPhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEnded",
+    "texto": "GameEnded"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventBus",
+    "texto": "GameEventBus"
+   }
+  ]
+ },
+ {
+  "id": "iterator-o-observer",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones que se confunden",
+  "parcial": 1,
+  "pregunta": "¿Por qué los eventos de una jugada no son un Iterator, si `ApplyMove` los recorre?",
+  "respuesta_corta": "Recorrer una lista no lo convierte en el patrón. Lo que importa es que los interesados se suscriben y el aviso les llega solo: eso es Observer. Iterator es cuando el cliente pide los elementos, como al sacar piezas de la fuente.",
+  "explicacion": "`ApplyMove` hace un `for` sobre los eventos para publicarlos; quienes reaccionan no piden nada.\n\nEn `IPieceSource` es al revés: el juego pide la siguiente pieza cuando la necesita.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-observer",
+    "texto": "Ficha 20"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventBus",
+    "texto": "GameEventBus"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IPieceSource",
+    "texto": "IPieceSource"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   }
+  ]
+ },
+ {
+  "id": "estados-que-se-muestran",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones",
+  "parcial": 1,
+  "pregunta": "Un nivel está completado, abierto o bloqueado. ¿Por qué `LevelStatus` no es State?",
+  "respuesta_corta": "Porque ningún método del nivel se comporta distinto según ese valor: es un dato que se calcula del progreso y se muestra. Hacer tres clases de estado agregaría estructura sin comportamiento.",
+  "explicacion": "`LevelStatus` es un conjunto cerrado de tres instancias; `ofFigure()` lo calcula: ganado es completado, el primero o el siguiente a uno completado está abierto, el resto bloqueado.\n\nEl único que decide algo es `StartGame`, que rechaza un nivel bloqueado: una condición en un solo sitio, no un comportamiento del objeto.\n\nEn cambio `GamePhase` sí es State: cambia qué responde el juego.",
+  "trampa": "Es la trampa clásica: estados que solo se muestran no son State.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/progress/level-status.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelStatus",
+    "texto": "LevelStatus"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-StartGame",
+    "texto": "StartGame"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePhase",
+    "texto": "GamePhase"
+   }
+  ]
+ },
+ {
+  "id": "singleton-sin-static",
+  "tipo": "¿Por qué no…?",
+  "tema": "Patrones",
+  "parcial": 1,
+  "pregunta": "¿Por qué el audio y la sesión no tienen `static instance()`?",
+  "respuesta_corta": "Porque la única instancia la garantiza la raíz de composición, que la crea una vez y la inyecta. Con `static` cualquier clase la tomaría por su cuenta y una prueba no podría pasar la suya.",
+  "explicacion": "El enunciado acepta inyección de dependencias con alcance único. `AudioManager` y `SessionManager` se crean en el constructor de `CompositionRoot`; en la API, el alcance lo da `AppModule`.\n\nLas fases del juego (`PlayingPhase.instance`) sí son estáticas: no tienen datos, así que compartirlas no crea estado global.",
+  "rutas": [],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-singleton",
+    "texto": "Ficha 21"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CompositionRoot",
+    "texto": "CompositionRoot"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AudioManager",
+    "texto": "AudioManager"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionManager",
+    "texto": "SessionManager"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-PlayingPhase",
+    "texto": "PlayingPhase"
+   }
+  ]
+ },
+ {
+  "id": "secuencia-jugada",
+  "tipo": "Explícame…",
+  "tema": "Diagramas de secuencia",
+  "parcial": 1,
+  "pregunta": "Hazme el diagrama de secuencia de una jugada: ¿quién llama a quién?",
+  "respuesta_corta": "La pantalla llama a `GamePresenter.onMove()`, este a `ApplyMove` por el puerto `UseCase`, que pide el motor a `GameRepository` y llama `tryPlay()`. El motor delega en las reglas y la puntuación; luego `ApplyMove` publica los eventos y devuelve un `Result`.",
+  "explicacion": "1. `GamePresenter` convierte la intención en jugada con su `MoveMapper` y llama `execute()` (por fuera, `LoggingAspect`).\n2. `ApplyMove`: `games.current()` → `engine.tryPlay(move)`.\n3. `GameEngine`: «create» `MoveCommand` → `execute()` → `rules.playTurn()` sobre una copia → `scoring.score()` → registra el comando.\n4. `ApplyMove`: `takeEvents()` → `publish()` por cada uno → `snapshot()` → guarda la partida → `Result`.\n5. `GamePresenter` mapea y llama `show()` de la vista.\n\nLas líneas de vida son objetos (`engine : GameEngine`), no interfaces.",
+  "trampa": "Poner la interfaz como línea de vida, u olvidar que el `new` del comando crea una línea de vida nueva.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "docs/architecture/flows.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/game/apply-move.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "fn-turno-motor",
+    "texto": "Ficha F1"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePresenter",
+    "texto": "GamePresenter"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEngine",
+    "texto": "GameEngine"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameRepository",
+    "texto": "GameRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MoveCommand",
+    "texto": "MoveCommand"
+   }
+  ]
+ },
+ {
+  "id": "secuencia-login",
+  "tipo": "Explícame…",
+  "tema": "Diagramas de secuencia",
+  "parcial": 1,
+  "pregunta": "¿Y el inicio de sesión? Desde el botón hasta que queda guardada.",
+  "respuesta_corta": "`AccountPresenter.onLogin()` llama a `Login`, que pide la sesión a `AccountGateway` (HTTP: entrar y pedir el usuario), la guarda con `SessionStore`, adopta lo jugado sin cuenta y deja la sincronización pendiente.",
+  "explicacion": "1. `AccountPresenter` → `Login.execute(credentials)`.\n2. `ApiAccountGateway.login()` → `signIn` y luego `currentUser` contra la API.\n3. En la API: `AuthController` → `LoginUseCase` → `UserRepository.findByUsername()` → `User.passwordMatches()` → `TokenIssuer.issue()`.\n4. `Login` guarda con `SessionStore.write()`, combina el progreso anónimo (`AnonymousAdoption`) y devuelve la sincronización pendiente.\n\nUn usuario inexistente y una clave mala responden igual, y el caso de uso verifica un hash falso para que tampoco se note por el tiempo.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/account/login.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/auth/login.use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "app-AccountPresenter",
+    "texto": "AccountPresenter"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Login",
+    "texto": "Login"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-AccountGateway",
+    "texto": "AccountGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApiAccountGateway",
+    "texto": "ApiAccountGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionStore",
+    "texto": "SessionStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoginUseCase",
+    "texto": "LoginUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-User",
+    "texto": "User (API)"
+   }
+  ]
+ }
+]

@@ -342,3 +342,49 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 24px var(--gutter) 48px;
 .demo-talk__when { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-inkMuted); }
 
 #panel-demo .panel__body > * + * { margin-top: 18px; }
+
+/* -------------------------------------------------------- simulacro -- */
+.select {
+  flex: 1 1 180px; min-width: 0; min-height: 44px;
+  font: inherit; color: var(--hb-ink);
+  background: var(--hb-white); border: 2px solid var(--hb-trim); border-radius: 999px;
+  padding: 8px 14px;
+}
+.sim__tally { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.sim__tally b { font-family: var(--font-title); font-weight: 400; font-size: 1.5rem; margin-right: 4px; }
+.sim__meter { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--hb-cloud); }
+.sim__meter-ok { background: var(--hb-grass); }
+.sim__meter-again { background: var(--hb-ribbon); }
+.sim__count, .sim__self, .sim__hint { font-size: 0.85rem; color: var(--hb-inkMuted); }
+.sim__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.sim__list[hidden], .sim__card[hidden], .sim__item[hidden] { display: none; }
+.sim__item { min-width: 0; }
+.sim__item[data-mark="ok"] { border-left: 8px solid var(--hb-grass); }
+.sim__item[data-mark="again"] { border-left: 8px solid var(--hb-ribbon); }
+.sim__item > summary { display: grid; gap: 2px; cursor: pointer; list-style: none; position: relative; padding-right: 28px; }
+.sim__item > summary::-webkit-details-marker { display: none; }
+.sim__item > summary::after { content: "+"; position: absolute; right: 0; top: 0; font-family: var(--font-title); font-size: 1.5rem; line-height: 1; color: var(--hb-woodDark); }
+.sim__item[open] > summary::after { content: "−"; }
+.sim__meta { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-inkMuted); }
+.sim__q { font-family: var(--font-title); font-size: 1.12rem; line-height: 1.3; }
+.sim__item .sim__body:not(:empty) { border-top: 2px solid var(--hb-trim); padding-top: 4px; }
+.sim__body { min-width: 0; overflow-wrap: anywhere; }
+.sim__body > * + * { margin-top: 0.6rem; }
+.sim__body h4 { font-size: 1rem; color: var(--hb-woodDark); margin-top: 1rem; }
+.sim__body h4 + p, .sim__body h4 + ol, .sim__body h4 + .chips { margin-top: 0.25rem; }
+.sim__body ol { margin-bottom: 0; padding-left: 1.3rem; display: grid; gap: 4px; }
+.sim__short { background: var(--hb-cloud); border-left: 4px solid var(--hb-sunDeep); border-radius: var(--r-sm); padding: 2px 14px 12px; }
+.sim__short h4 { margin-top: 0.6rem; }
+.sim__short p { font-size: 1.1rem; }
+.sim__trap { border-left: 4px solid var(--hb-ribbon); padding-left: 12px; }
+.sim__link { text-decoration: none; min-height: 32px; }
+.sim__link:hover { border-color: var(--hb-woodDark); }
+.sim__link--ficha { background: var(--capa-1-wash); }
+.sim__marks { margin-top: 1rem; }
+.sim__ok[aria-pressed="true"] { background: var(--hb-grass); border-color: var(--hb-grass); color: var(--hb-ink); }
+.sim__again[aria-pressed="true"] { background: var(--hb-ribbon); border-color: var(--hb-ribbonDeep); color: var(--hb-white); box-shadow: 0 4px 0 var(--hb-ribbonDeep); }
+.sim__flash { max-width: 46rem; margin: 0 auto; }
+.sim__flash .sim__q { font-size: clamp(1.3rem, 1.1rem + 1.2vw, 1.8rem); }
+
+#panel-simulacro .panel__body > * + * { margin-top: 16px; }
+#panel-simulacro .panel__body > .tools + .tools { margin-top: 12px; }
