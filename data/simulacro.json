@@ -3790,5 +3790,1769 @@
     "texto": "User (API)"
    }
   ]
+ },
+ {
+  "id": "que-es-arquitectura",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Arquitectura y cualidades",
+  "parcial": 2,
+  "pregunta": "Para ustedes, ¿qué es la arquitectura de este proyecto? No me digan las carpetas.",
+  "respuesta_corta": "Las decisiones que cuestan cambiar: el negocio al centro y la tecnología afuera, detrás de puertos, para dejar opciones abiertas. La alternativa era casarse con Expo, Nest o Postgres; aquí cambiarlos no toca las reglas del juego.",
+  "explicacion": "Las carpetas solo muestran la estructura. La arquitectura incluye además las características que se buscan, las decisiones y los principios de diseño (las cuatro dimensiones que se vieron).\n\nEn este sistema: el dominio de la app no importa React ni almacenamiento, los casos de uso dependen de interfaces de su propia capa, y el backend igual. `pnpm arch` lo comprueba en cada verificación, que es la «fitness function» del proyecto.",
+  "trampa": "Contestar «son las capas» o «la estructura de carpetas» y quedarse ahí.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/ports"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-gate-arquitectura",
+    "texto": "Ficha 25"
+   }
+  ]
+ },
+ {
+  "id": "decision-diferida",
+  "tipo": "Explícame…",
+  "tema": "Arquitectura y cualidades",
+  "parcial": 2,
+  "pregunta": "Una buena arquitectura permite aplazar decisiones. ¿Cuál pudieron aplazar o cambiar tarde?",
+  "respuesta_corta": "La forma de las celdas: el motor dependía de `GridTopology` y no del hexágono, así que cuadrados y triángulos entraron sin tocar el turno. También el backend: la app juega con niveles empaquetados y progreso local, y la API se suma detrás de puertos.",
+  "explicacion": "La alternativa era un `HexBoard` y llamadas HTTP dentro de las pantallas: cualquiera de los dos cambios habría obligado a reescribir.\n\nEl `Board` recibe la topología y la coordenada es un parámetro de tipo. Del otro lado, `CombinedLevelRepository` junta los niveles empaquetados con los del servidor y la app arranca aunque el servidor no conteste.\n\nEn el despliegue, la base es una cadena de conexión (`DATABASE_URL`): el servidor de Postgres se elige al publicar, sin tocar código.",
+  "trampa": "Decir que «todo se puede cambiar». Un juego sin tablero sí exigiría cambiar contratos.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/adapters/combined-level-repository.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "render.yaml"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GridTopology",
+    "texto": "GridTopology"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-CombinedLevelRepository",
+    "texto": "CombinedLevelRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BundledLevelRepository",
+    "texto": "BundledLevelRepository"
+   },
+   {
+    "tipo": "escenario",
+    "id": "app~new-geometry",
+    "texto": "Escenario: geometría nueva"
+   }
+  ]
+ },
+ {
+  "id": "costo-de-clases",
+  "tipo": "¿Por qué…?",
+  "tema": "Arquitectura y cualidades",
+  "parcial": 2,
+  "pregunta": "Hay muchísimas clases e interfaces para cuatro juegos. ¿No está sobrediseñado?",
+  "respuesta_corta": "Es un trade-off: más archivos a cambio de que un cambio toque poco. La alternativa, pocas clases grandes con `if` por juego, obliga a editar lo que ya funciona. El número de clases es una mala métrica de mantenibilidad.",
+  "explicacion": "Cada abstracción tiene una razón escrita: un cambio anunciado (tablero, puntuación, forma de pieza, quinto juego) o una frontera de capa. Lo que no tenía razón se descartó: no hay Visitor, Mediator ni un punto de extensión para la gravedad.\n\nEl costo real se admite: para seguir una jugada hay que abrir varios archivos, y la primera lectura es más lenta.\n\nLa arquitectura favorece la mantenibilidad; no la garantiza.",
+  "trampa": "Negar que haya costo. La primera ley es que todo es un trade-off.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "docs/EXTENSIBILITY.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/architecture/classes.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-template-method",
+    "texto": "Ficha 13"
+   }
+  ]
+ },
+ {
+  "id": "atributos-de-calidad",
+  "tipo": "Explícame…",
+  "tema": "Arquitectura y cualidades",
+  "parcial": 2,
+  "pregunta": "Mantenibilidad, extensibilidad y testeabilidad: muéstrenme cómo cumplen cada una.",
+  "respuesta_corta": "Extensible: un juego nuevo es su carpeta y una línea en `registeredGames()`. Testeable: reloj y azar se inyectan y los puertos se doblan. Mantenible: cada capa tiene un solo motivo de cambio. La alternativa, todo en la pantalla, falla en las tres.",
+  "explicacion": "- **Extensibilidad**: agregar con el menor cambio en lo existente (OCP). El motor no pregunta qué juego es.\n- **Testeabilidad**: el motor recibe `Clock` y `RandomSource`, así que una prueba decide la hora y la semilla; los casos de uso se prueban sin teléfono ni servidor.\n- **Mantenibilidad** (modularidad, reusabilidad, analizabilidad, modificabilidad, testeabilidad): el turno está una sola vez en `BaseGameRules` y lo usan los cuatro juegos.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/registered-games.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/turn/rules.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-registro-juegos",
+    "texto": "Ficha 22 bis"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BaseGameRules",
+    "texto": "BaseGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Clock",
+    "texto": "Clock"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-RandomSource",
+    "texto": "RandomSource"
+   },
+   {
+    "tipo": "escenario",
+    "id": "app~fifth-variant",
+    "texto": "Escenario: quinto juego"
+   }
+  ]
+ },
+ {
+  "id": "cebolla-cuatro-y-seis",
+  "tipo": "Explícame…",
+  "tema": "Capas y arquitectura",
+  "parcial": 2,
+  "pregunta": "Las carpetas tienen cuatro capas, la cebolla tres y la hexagonal seis franjas. ¿Cómo cuadra eso?",
+  "respuesta_corta": "Es la misma regla con distinto detalle. `domain` es el amarillo, `application` el morado, y `adapters` más `infrastructure` el azul. En seis franjas, los puertos quedan dentro de `application`. Las flechas van solo hacia adentro.",
+  "explicacion": "Franjas: presentación (`app/`, `src/infrastructure/ui` y los presentadores), puertos de entrada (`UseCase`), aplicación (los casos de uso), dominio, puertos de salida (`src/application/ports`) y adaptadores (`src/adapters`, más los drivers).\n\nLa capa 3 y la 4 caen las dos en el azul: la 3 traduce formatos y la 4 habla con la tecnología.\n\nLa cebolla del curso permite que el azul use el amarillo directo, y aquí pasa: un mapeador de `adapters` usa clases del dominio.",
+  "trampa": "Decir que la UI baja «a través de la infraestructura»: la UI llama puertos de entrada y el dominio no llama a nadie.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/ports"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/adapters"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-gate-arquitectura",
+    "texto": "Ficha 25"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   }
+  ]
+ },
+ {
+  "id": "puertos-entrada-salida",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Capas y arquitectura",
+  "parcial": 2,
+  "pregunta": "¿Qué es un puerto de entrada y qué es uno de salida en su proyecto?",
+  "respuesta_corta": "Depende de quién inicia. Entrada: `UseCase<TRequest, TResponse>`, que la pantalla o el controlador llaman. Salida: `ProgressRepository` o `LeaderboardGateway`, que el caso de uso llama y afuera se implementan. La alternativa, llamar clases concretas, rompe DIP.",
+  "explicacion": "Los dos tipos viven en la capa de aplicación; lo que cambia es la dirección de la llamada.\n\nEn el backend cada puerto de entrada tiene nombre propio (`SyncProgress`, con su símbolo `SYNC_PROGRESS`) y todos son un `UseCase`. Los de salida están en `src/application/ports/`: `ProgressRepository`, `Clock`, `TokenIssuer`, `PasswordHasher`, entre otros.",
+  "trampa": "Creer que «entrada» y «salida» hablan de datos que entran o salen. Se decide por quién inicia la conversación.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/use-case.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/ports"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/ports"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressRepository",
+    "texto": "ProgressRepository"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LeaderboardGateway",
+    "texto": "LeaderboardGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "controlador-no-adaptador",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Capas y arquitectura",
+  "parcial": 2,
+  "pregunta": "¿El controlador es un adaptador? Ustedes lo tienen en una carpeta que se llama `adapters`.",
+  "respuesta_corta": "En el sentido estricto del curso no: no implementa un puerto, sino que llama a uno (`SyncProgress`). La carpeta usa el nombre de Martin, «adaptadores de interfaz», que agrupa lo que traduce. El adaptador de puerto es `DrizzleProgressRepository`.",
+  "explicacion": "`ProgressController` recibe HTTP, convierte el cuerpo con `ProgressDtoMapper`, llama al puerto de entrada y convierte los errores en códigos HTTP. No hay reglas de negocio ahí.\n\nQuien implementa un puerto de salida sí es un adaptador: repositorios Drizzle, `SystemClock`, `ScryptPasswordHasher`.\n\nLos valores llegan como primitivos y se convierten a objetos de valor en el mapeador, antes de bajar.",
+  "trampa": "Decir «el controlador es el adaptador de entrada» sin más, o pedir que el controlador reciba objetos de valor.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/adapters/http/progress.controller.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressController",
+    "texto": "ProgressController (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressDtoMapper",
+    "texto": "ProgressDtoMapper (API)"
+   }
+  ]
+ },
+ {
+  "id": "acoplamiento-estructural",
+  "tipo": "Ábreme…",
+  "tema": "Capas y arquitectura",
+  "parcial": 2,
+  "pregunta": "Ábranme sus puertos. ¿Alguno delata la tecnología? Eso es acoplamiento estructural.",
+  "respuesta_corta": "Los puertos hablan del juego: `find(key)` y `update(key, change)` en `ProgressRepository`, `sync()` en `ProgressGateway`. La alternativa, métodos como «ejecutar esta consulta SQL» o «enviar a esta URL», sería una interfaz y aun así ataría el núcleo a la base o a HTTP.",
+  "explicacion": "El puerto del backend lo dice en su comentario: no nombra tabla ni tipo de librería. El candado que usa Postgres está en el adaptador; el puerto solo promete que dos cambios de la misma clave van uno después del otro.\n\nEl punto discutible: `TokenIssuer` y `SessionStore` hablan de token y sesión. Son conceptos de la identidad del jugador, no el nombre de una librería.",
+  "trampa": "Creer que basta con que sea una interfaz.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/ports/progress-repository.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/ports/progress-gateway.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-puerto-progreso",
+    "texto": "Ficha 23"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressRepository",
+    "texto": "ProgressRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ProgressGateway",
+    "texto": "ProgressGateway"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-TokenIssuer",
+    "texto": "TokenIssuer (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SessionStore",
+    "texto": "SessionStore"
+   }
+  ]
+ },
+ {
+  "id": "patrones-por-capa",
+  "tipo": "Explícame…",
+  "tema": "Capas y arquitectura",
+  "parcial": 2,
+  "pregunta": "Díganme un patrón por capa y por qué está en esa capa y no en otra.",
+  "respuesta_corta": "Dominio: Strategy (`IGameRules`) y State (`GamePhase`), porque son reglas. Aplicación: Decorator en los aspectos, porque envuelven casos de uso. Infraestructura y adaptadores: Adapter (`DeviceKeyValueStore`, repositorios). Más afuera, el negocio dependería de detalles.",
+  "explicacion": "También en el dominio: Template Method, Command con Memento, Builder del tablero y de los niveles, Composite de formas y la Abstract Factory de cada variante (solo crea objetos del dominio).\n\nEn los adaptadores: `GameEventBus` implementa el puerto del Observer.\n\nEl renderizador de cada celda está en la capa 4, lejos de la fábrica del dominio, porque el dominio no conoce React.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/aspects"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure/device-key-value-store.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pat-state",
+    "texto": "Ficha 16"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GamePhase",
+    "texto": "GamePhase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-DeviceKeyValueStore",
+    "texto": "DeviceKeyValueStore"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-GameEventBus",
+    "texto": "GameEventBus"
+   }
+  ]
+ },
+ {
+  "id": "vo-o-entidad",
+  "tipo": "Explícame…",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "En su backend, ¿qué es un value object y qué es una entidad? Uno de cada uno.",
+  "respuesta_corta": "`Score` es value object: dos puntajes iguales son intercambiables, se valida al crearse y no cambia. `User` es entidad: lo identifica su `UserId`, no sus datos. La alternativa, un `number` suelto, deja la regla regada por todo el código.",
+  "explicacion": "Las piezas del objeto de valor: atributo `private readonly`, constructor `private`, fábrica `static` que valida, métodos del dominio (`isHigherThan()`) y `equals()` por valor.\n\nUna diferencia con lo escrito en clase: la fábrica no lanza, devuelve un `Result` fallido con el código de la regla rota.\n\nNo hay getters: el valor sale por `deliverTo()`.",
+  "trampa": "Decir que es entidad «porque cambia», o que un value object «se modifica». Se reemplaza.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/score.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/user/user.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-objetos-valor",
+    "texto": "Ficha 27"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Score",
+    "texto": "Score (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-User",
+    "texto": "User (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UserId",
+    "texto": "UserId (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   }
+  ]
+ },
+ {
+  "id": "agregado-raiz-frontera",
+  "tipo": "¿Por qué…?",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "¿Por qué `PlayerProgress` es la raíz, y por qué la frontera no es más grande ni más pequeña?",
+  "respuesta_corta": "Protege «el mejor resultado por nivel», que necesita ver todos los resultados del jugador en ese juego. Más grande no: el `User` tiene vida propia y va por `UserId`. Más pequeña no: un resultado suelto como agregado dejaría la regla sin dueño.",
+  "explicacion": "La raíz es la única puerta: `recordLevel()` y `recordScore()` son la forma de cambiarlo, y la lista de resultados es privada. `deliverTo()` entrega una copia de la lista.\n\nLa identidad es `ProgressKey` (usuario y juego). El agregado se guarda entero con un solo repositorio, aunque ocupe dos tablas.\n\nTampoco se mete dentro el nivel: es otro agregado y aquí solo queda su identificador.",
+  "trampa": "Justificar con «el progreso se relaciona con el usuario». Se justifica con la invariante y los datos que necesita.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/player-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-agregado-progreso",
+    "texto": "Ficha 26"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressKey",
+    "texto": "ProgressKey (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelResult",
+    "texto": "LevelResult (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressRepository",
+    "texto": "ProgressRepository (API)"
+   }
+  ]
+ },
+ {
+  "id": "invariantes-tres-niveles",
+  "tipo": "Explícame…",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "Denme una invariante de cada nivel: value object, entidad y agregado.",
+  "respuesta_corta": "Value object: un `Username` tiene de 3 a 32 caracteres permitidos. Entidad: la fecha de actualización de `PlayerProgress` nunca retrocede. Agregado: hay un solo resultado por nivel y es el mejor. La alternativa, validar en el controlador, se puede saltar.",
+  "explicacion": "- La del valor la cuida `Username.create()`: si falla, no existe el objeto.\n- La de la entidad la cuida el método privado que mueve el instante solo hacia adelante.\n- La del conjunto la cuida `recordLevel()`: busca el resultado del mismo nivel y solo lo reemplaza si el nuevo es mejor.\n\nNo es invariante «al ganar se sincroniza»: es un paso que coordina un caso de uso.",
+  "trampa": "Poner como invariante un paso de un proceso o el formato de un dato de entrada.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/shared/username.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/player-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-agregado-progreso",
+    "texto": "Ficha 26"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-record-level",
+    "texto": "Ficha F5"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Username",
+    "texto": "Username (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   }
+  ]
+ },
+ {
+  "id": "un-agregado-por-transaccion",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "Al sincronizar se miran los niveles y se guarda el progreso. ¿Cuántos agregados modifican en esa transacción?",
+  "respuesta_corta": "Uno: `PlayerProgress`. Los niveles son otros agregados: se leen para validar y no se tocan, y el progreso los refiere por ID. La alternativa, objetos enlazados y guardar todo junto, agranda la frontera y hace competir a las sincronizaciones.",
+  "explicacion": "`SyncProgressUseCase` usa solo el rol `LevelFinder` del repositorio de niveles, que no puede escribir. Después llama a `update()` del repositorio de progreso, que abre una transacción con un candado por usuario y juego.\n\nConsecuencia aceptada: si alguien cambia un nivel justo entre la lectura y el guardado, se guarda con la versión leída. Fuera de la frontera la consistencia es eventual.",
+  "trampa": "Decir que hay dos agregados modificados porque hay dos tablas. Las dos tablas son del mismo agregado.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/progress/sync-progress.use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-referencia-por-id",
+    "texto": "Ficha 29"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-sync-api",
+    "texto": "Ficha F4"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelFinder",
+    "texto": "LevelFinder (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   }
+  ]
+ },
+ {
+  "id": "servicio-dominio-o-caso-de-uso",
+  "tipo": "¿Por qué no…?",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "¿`LevelValidators` no es un caso de uso? ¿Qué lo hace servicio de dominio y a `UpdateLevelsUseCase` no?",
+  "respuesta_corta": "`LevelValidators` decide algo del negocio: qué validador juzga un nivel según su juego, y ningún agregado puede, porque el nivel aún no existe. `UpdateLevelsUseCase` solo orquesta: valida, lee, guarda. Con la regla en el caso de uso, quedaría anémico.",
+  "explicacion": "La prueba rápida: si hay un `if` que un experto del negocio reconoce como regla, es dominio; si solo carga, llama y guarda, es aplicación.\n\nEl servicio no tiene estado que cambie, no llama repositorios y lo arma la raíz de composición con una entrada por juego con archivos de nivel.\n\nAntes de crear un servicio se pregunta si la regla cabe en un agregado. El objeto de valor es la opción por defecto y el servicio la última.",
+  "trampa": "Llamar servicio de dominio a cualquier clase que no sea entidad.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/level/level-validators.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/levels/update-levels.use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-servicio-dominio",
+    "texto": "Ficha 28"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelValidators",
+    "texto": "LevelValidators (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UpdateLevelsUseCase",
+    "texto": "UpdateLevelsUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelDefinition",
+    "texto": "LevelDefinition (API)"
+   }
+  ]
+ },
+ {
+  "id": "anemico-y-primitivos",
+  "tipo": "¿Por qué no…?",
+  "tema": "DDD",
+  "parcial": 2,
+  "pregunta": "¿Cómo sé que su modelo de dominio no es anémico ni está lleno de primitivos?",
+  "respuesta_corta": "`PlayerProgress` decide qué resultado queda y no tiene getters ni setters; puntaje, estrellas y jugadas son clases con su validación. La alternativa, datos públicos y reglas en el servicio, es el modelo anémico. Una prueba de la CI lo vigila.",
+  "explicacion": "`domain-surface.gate.spec.ts` recorre `src/domain` del backend y falla si aparece un campo público, un método que devuelve una parte guardada o un primitivo en una firma pública.\n\nPara leer un valor, el borde pasa un receptor a `deliverTo()`. El dominio compara con `equals()` o con operaciones del negocio como `isBetterThan()`.\n\nLos primitivos entran como JSON al controlador y se vuelven objetos de valor en el mapeador.",
+  "trampa": "Decir que no hay ningún primitivo: las fábricas reciben primitivos a propósito, porque ahí se validan.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/gates/domain-surface.gate.spec.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/domain/progress/player-progress.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-objetos-valor",
+    "texto": "Ficha 27"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Stars",
+    "texto": "Stars (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelResult",
+    "texto": "LevelResult (API)"
+   }
+  ]
+ },
+ {
+  "id": "ortogonalidad-guirnalda",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Genéricos",
+  "parcial": 3,
+  "pregunta": "¿Cuándo un genérico es una «guirnalda de Navidad»? ¿Tienen alguno así?",
+  "respuesta_corta": "Cuando la `T` no varía o nadie la usa. Por eso `IGameRules` no lleva `TCell`. En `Board<TCell, TCoord, TAxis>` los tres varían de verdad por juego y por figura. La alternativa, una clase por combinación, duplicaría el tablero.",
+  "explicacion": "Ortogonalidad: el concepto funciona igual sea cual sea el tipo. El tablero guarda celdas y recorre líneas sin saber qué es una celda.\n\nHonestidad: en el backend, `Range<T extends Ordered<T>>` hoy solo se usa con `CharacterCount` (largo del usuario y de la clave). El intervalo es ortogonal, pero es el genérico que más cuesta defender; en la app no se creó un `Range<T>` hasta que un límite lo necesite.",
+  "trampa": "Defender un genérico con «por si acaso».",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/domain/shared/range.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/engine/board/board.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-game-rules",
+    "texto": "Ficha 9"
+   },
+   {
+    "tipo": "ficha",
+    "id": "gen-board",
+    "texto": "Ficha 7"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IGameRules",
+    "texto": "IGameRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-Board",
+    "texto": "Board"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Range",
+    "texto": "Range (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-CharacterCount",
+    "texto": "CharacterCount (API)"
+   }
+  ]
+ },
+ {
+  "id": "restricciones-genericas",
+  "tipo": "Ábreme…",
+  "tema": "Genéricos",
+  "parcial": 3,
+  "pregunta": "Ábranme una restricción de un genérico. ¿Qué se rompe si la quitan?",
+  "respuesta_corta": "`MergeRules<TCell extends IMergeable<TCell>>`: las reglas preguntan `canMergeWith()` y llaman `mergeWith()`. Sin la cota no compila, y la alternativa sería recibir `object` y convertir a mano. La cota pide justo lo que se usa.",
+  "explicacion": "Otras: `Board` exige `TAxis extends GridAxis` (comparar ejes); el motor exige un estado `BoardState<TCell, TCoord> & Cloneable<TState>` (tablero, foto y copia del mismo tipo); en el backend, `LoggingAspect` pide un error con `kind` para anotarlo sin conocer la clase.\n\n`T extends IMergeable<T>` es una cota F-acotada: la mezcla devuelve el mismo tipo concreto, no la interfaz.",
+  "trampa": "Poner cotas que ningún método usa: restringen sin dar nada.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/mergeable.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-merge/merge-rules.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-mergeable",
+    "texto": "Ficha 12"
+   },
+   {
+    "tipo": "ficha",
+    "id": "gen-game-engine",
+    "texto": "Ficha 8"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeRules",
+    "texto": "MergeRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-IMergeable",
+    "texto": "IMergeable"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-MergeTile",
+    "texto": "MergeTile"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-BoardState",
+    "texto": "BoardState"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoggingAspect",
+    "texto": "LoggingAspect (API)"
+   }
+  ]
+ },
+ {
+  "id": "genericos-prohibidos",
+  "tipo": "¿Por qué no…?",
+  "tema": "Genéricos",
+  "parcial": 3,
+  "pregunta": "¿Por qué no hicieron un `Repository` genérico o una entidad base con el tipo del ID?",
+  "respuesta_corta": "Porque cada agregado pregunta cosas distintas: `ProgressRepository` tiene `find` y `update`, el de niveles se parte en roles y el de usuarios busca por nombre. Un genérico con ID los forzaría a tener métodos que no usan; cada raíz declara su propia identidad.",
+  "explicacion": "Son justo los genéricos que el profesor descarta: la entidad base, la raíz de agregado base y el repositorio genérico, todos parametrizados por el tipo del ID.\n\n`PlayerProgress` se identifica con `ProgressKey` y `User` con `UserId`; no hay clase base común.\n\nEl costo es repetir un poco de `equals()`, y se prefiere a una herencia que no aporta comportamiento.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/ports"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "ddd-referencia-por-id",
+    "texto": "Ficha 29"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressRepository",
+    "texto": "ProgressRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UserRepository",
+    "texto": "UserRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LevelRepository",
+    "texto": "LevelRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressKey",
+    "texto": "ProgressKey (API)"
+   }
+  ]
+ },
+ {
+  "id": "generico-corrige-lsp",
+  "tipo": "¿Por qué…?",
+  "tema": "Genéricos",
+  "parcial": 3,
+  "pregunta": "¿Por qué el puerto de los casos de uso es genérico? ¿Qué principio arregla?",
+  "respuesta_corta": "`UseCase<TRequest, TResponse>` deja que cada caso declare sus tipos y que un solo aspecto los envuelva a todos. Con una interfaz sin tipos habría que recibir `object` y convertir, y un caso no podría sustituir a otro sin fallar: eso es Liskov.",
+  "explicacion": "Es el paso 4 de Seemann. En el pizarrón era un servicio de comandos genérico en el tipo del comando; aquí el método es `execute` y devuelve un `Result`, que es la mejora del curso sobre el `void`.\n\nEl genérico también conserva el tipo a través de la cadena: `wrapInAspects` devuelve un `UseCase` con la misma petición y respuesta.\n\nSirve además a los juegos: `ApplyMove<TCell, TCoord, TMove, TState>` es uno para los cuatro.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/use-case.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case",
+    "texto": "Ficha 1"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   }
+  ]
+ },
+ {
+  "id": "seemann-cuatro-pasos",
+  "tipo": "Explícame…",
+  "tema": "AOP",
+  "parcial": 3,
+  "pregunta": "Recorran los cuatro pasos de Seemann con clases de su proyecto.",
+  "respuesta_corta": "Separar comandos y consultas; una interfaz de un método (`execute`), que arregla ISP y SRP; un objeto parámetro como `SyncProgressRequest` con interfaz común, que arregla OCP; y genérica, `UseCase<TRequest, TResponse>`, que arregla LSP. Luego, un Decorator por aspecto.",
+  "explicacion": "La alternativa era un servicio grande por juego o por tema (un «servicio de progreso» con muchos métodos): cada aspecto habría que escribirlo método por método.\n\nCon los cuatro pasos, agregar un aspecto es una clase y su línea de cableado; los casos de uso no cambian.\n\nEn la app la cadena se arma en `CompositionRoot`; en el backend, en `AppModule`.",
+  "trampa": "Cambiar el orden de los pasos o decir que el Decorator es uno de los cuatro: es lo que se vuelve posible al final.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/progress/sync-progress.use-case.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/aspects/use-case-aspect.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case",
+    "texto": "Ficha 1"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCase",
+    "texto": "UseCase"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "cqs-casos-de-uso",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "AOP",
+  "parcial": 3,
+  "pregunta": "¿Sus casos de uso cumplen CQS? Si `SyncProgress` cambia cosas, ¿por qué el del backend devuelve datos?",
+  "respuesta_corta": "Se distinguen consultas, como `ListLevels` o `GetProgressUseCase`, que no escriben, de comandos como `SyncProgressUseCase`. No es CQS estricto: ese comando devuelve el progreso guardado, y la alternativa era otra llamada HTTP desde el teléfono.",
+  "explicacion": "Todos comparten un puerto con respuesta, así que un comando también responde: como mínimo si salió bien, con un `Result`.\n\nCasos mixtos en la app: `ApplyMove` cambia la partida y devuelve las copias para pintar, porque la pantalla nunca recibe el tablero mutable.\n\nDicho como limitación: la separación está en el nombre y en lo que hace cada uno; no hay dos interfaces distintas para comandos y consultas.",
+  "trampa": "Asegurar que ningún comando devuelve nada. Se ve en el código.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/application/levels/list-levels.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/application/progress/sync-progress.use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "fn-sync-api",
+    "texto": "Ficha F4"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ListLevels",
+    "texto": "ListLevels"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-GetProgressUseCase",
+    "texto": "GetProgressUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   }
+  ]
+ },
+ {
+  "id": "orden-en-el-backend",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "AOP",
+  "parcial": 3,
+  "pregunta": "¿Qué pasa si ponen la autorización por fuera de la bitácora al editar niveles?",
+  "respuesta_corta": "Los rechazos quedarían sin registrar. El orden es `LoggingAspect`, `SessionAspect`, `AuthorizationAspect` y el caso de uso: el de más afuera corre primero y ve también lo rechazado. Sesión va antes que autorización porque sin usuario no hay a quién autorizar.",
+  "explicacion": "Se lee en `AppModule`, de afuera hacia adentro, igual que en el pizarrón: la bitácora envuelve al autorizador y este al caso de cancelar una cita.\n\n`AuthorizationAspect` compara el `UserId` con la lista de editores y, si no está, devuelve un `Result` fallido sin llamar adentro. No escribe bitácora: de eso se encarga el de afuera, que recibe el usuario rechazado en el error.\n\nOtro orden puede ser válido si el enunciado lo pide; lo que hay que hacer es justificarlo.",
+  "trampa": "Decir que el orden da igual, o que el de más adentro corre primero.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/app.module.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-orden-aspectos",
+    "texto": "Ficha 5"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-autorizacion-api",
+    "texto": "Ficha 6"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoggingAspect",
+    "texto": "LoggingAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SessionAspect",
+    "texto": "SessionAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthorizationAspect",
+    "texto": "AuthorizationAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-UpdateLevelsUseCase",
+    "texto": "UpdateLevelsUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "aspectos-no-en-repositorio",
+  "tipo": "¿Por qué no…?",
+  "tema": "AOP",
+  "parcial": 3,
+  "pregunta": "¿Por qué no pusieron la bitácora en el repositorio, que es por donde pasa todo?",
+  "respuesta_corta": "Porque los aspectos van en la frontera del caso de uso: ahí se sabe qué operación pidió el jugador y cómo terminó. En el repositorio habría varias líneas por operación, ninguna para lo que no toca la base, y los rechazos por sesión no se verían.",
+  "explicacion": "Una llamada a `SyncProgressUseCase` lee niveles y guarda progreso, pero deja una sola entrada con nombre, resultado y duración.\n\nUn caso como la sesión rechazada ni siquiera llega a un repositorio.\n\nAdemás, los repositorios son adaptadores: meter ahí lo transversal obligaría a repetirlo en cada tecnología.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/aspects/logging-aspect.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "aop-logging-aspect",
+    "texto": "Ficha 3"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoggingAspect",
+    "texto": "LoggingAspect (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LoggingAspect",
+    "texto": "LoggingAspect"
+   }
+  ]
+ },
+ {
+  "id": "servicio-de-aplicacion",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Servicios y excepciones",
+  "parcial": 3,
+  "pregunta": "¿Qué es un servicio de aplicación en su proyecto? Muéstrenme que no tiene reglas de negocio.",
+  "respuesta_corta": "Es el caso de uso. `SyncProgressUseCase` recibe puertos por constructor, lee niveles, llama `recordLevel()` y guarda; qué resultado gana lo decide `PlayerProgress`. La alternativa, comparar estrellas en el caso de uso, repetiría la regla en cada entrada.",
+  "explicacion": "Recibe sus dependencias por inyección (repositorio, buscador de niveles y reloj) y no crea ninguna.\n\nSus reglas son de aplicación: en qué orden se hace, leer el reloj dentro del candado para que las fechas sigan el orden de guardado, y rechazar la sincronización entera si un nivel no existe.\n\nLas reglas del negocio las pide: `isPlayOf()`, `isWithinStarsOf()`, `recordLevel()`.",
+  "trampa": "Decir «no tiene ningún if». Tiene ifs de flujo (¿hay problema?, ¿existe el progreso?), no de negocio.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/application/progress/sync-progress.use-case.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "fn-sync-api",
+    "texto": "Ficha F4"
+   },
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-Clock",
+    "texto": "Clock (API)"
+   }
+  ]
+ },
+ {
+  "id": "excepciones-dominio-infra",
+  "tipo": "Explícame…",
+  "tema": "Servicios y excepciones",
+  "parcial": 3,
+  "pregunta": "¿Cuál es una excepción de dominio y cuál de infraestructura en su sistema, y dónde se atrapan?",
+  "respuesta_corta": "Una regla rota esperada no se lanza: vuelve como `Result` (`too-many-stars`). Se lanza lo inesperado: la base caída, o un defecto de quien llama. El adaptador traduce lo que reconoce, y el aspecto de la app convierte el resto en falla para la pantalla.",
+  "explicacion": "En el backend, `DrizzleProgressRepository` atrapa la violación de la llave foránea y la devuelve como `unknown-user`; cualquier otro error se vuelve a lanzar y termina en 500 por `HttpErrorFilter`.\n\nEn la app, los gateways lanzan `SyncFailure`, `AccountFailure` o `LeaderboardFailure`, declaradas junto al puerto, y el caso de uso las vuelve `Result`. `UseCaseAspect` atrapa lo que se escape.\n\nNo hay una jerarquía de clases de excepción de dominio: es una diferencia con el pizarrón y se dice así.",
+  "trampa": "Decir que «sección llena» y «se cayó la base» se manejan igual.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/adapters/persistence/drizzle-progress-repository.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/ports/progress-gateway.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "gen-result",
+    "texto": "Ficha 11"
+   },
+   {
+    "tipo": "ficha",
+    "id": "aop-use-case-aspect",
+    "texto": "Ficha 2"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-HttpErrorFilter",
+    "texto": "HttpErrorFilter (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SyncFailure",
+    "texto": "SyncFailure"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-UseCaseAspect",
+    "texto": "UseCaseAspect"
+   }
+  ]
+ },
+ {
+  "id": "cuatro-pilares",
+  "tipo": "Explícame…",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "¿Qué características tienen sus pruebas? No me hablen de la librería.",
+  "respuesta_corta": "Los cuatro pilares. Resisten refactorizaciones porque entran por casos de uso; protegen contra regresiones porque ejercitan el motor real; son rápidas porque no hay base ni pantalla; y se mantienen porque la Testing API esconde los dobles.",
+  "explicacion": "La alternativa, probar cada clase por dentro con todo simulado, se rompe con cualquier cambio de nombre aunque el comportamiento siga igual.\n\nLas reglas de Sort se prueban jugando con `ApplyMove` sobre el motor verdadero; solo se doblan las fronteras.\n\nEl punto débil, dicho de frente: ninguna prueba ejecuta las consultas SQL, así que ahí la protección es menor.",
+  "trampa": "Responder cómo funciona Jest o Vitest. La respuesta son los pilares.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "test/application/sort-business-rules.test.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "test/unit/application"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-testing-api-app",
+    "texto": "Ficha 32"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pruebas-sin-bd",
+    "texto": "Ficha 34"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ApplyMove",
+    "texto": "ApplyMove"
+   }
+  ]
+ },
+ {
+  "id": "falso-positivo-negativo",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "¿Qué es un falso positivo y un falso negativo? ¿Les pasó alguno?",
+  "respuesta_corta": "Positivo: la prueba falla con el código bien. Negativo: pasa con el código mal. Pasó un negativo: las pruebas del ranking armaban lo esperado con `RankedBoard`, el mismo código probado, y con el orden invertido seguían verdes. Ahora lo esperado se escribe literal.",
+  "explicacion": "Se detectó mutando el código a propósito: se invirtió el orden en una copia y ninguna prueba falló. La corrección escribe las filas esperadas a mano con `BoardMother`.\n\nLa lección: el valor esperado no puede salir del código que se prueba.\n\nContra los falsos positivos: las pruebas no miran llamadas internas, así que refactorizar no las rompe.",
+  "trampa": "Invertir los términos: «positivo» es que la alarma suena.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/support/object-mother/board-mother.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "AI_USAGE.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-api-object-mother",
+    "texto": "Ficha 33"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-RankedBoard",
+    "texto": "RankedBoard (API)"
+   }
+  ]
+ },
+ {
+  "id": "testing-api-firmas",
+  "tipo": "Ábreme…",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "Ábranme una Testing API. ¿Qué devuelve el `when` y por qué no el resultado?",
+  "respuesta_corta": "`SyncProgressTestApi.whenSyncing()` devuelve `Promise<this>`: guarda la respuesta en un atributo (`WhenOutcome`) y los `then` la leen. Si devolviera el resultado, el test tendría que hacer `expect` a mano y conocer los dobles. Los `given` devuelven `this`.",
+  "explicacion": "Los `given` solo anotan lo que hay que preparar; los pasos se ejecutan en orden cuando llega el `when`.\n\nUn `then` sin `when` previo falla a propósito, y un error del caso de uso no se pierde: queda guardado hasta que un `then` lo lee.\n\nLas firmas no son estáticas, porque cada escenario es una instancia. Las estáticas son las de la Mother.\n\nEn un ejercicio con la firma dada no se le agregan parámetros; en el proyecto los `when` reciben la entrada como valores simples.",
+  "trampa": "Encadenar `given().when().then()` con un `when` asíncrono: no compila. Va en sentencias separadas.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/support/testing-api/sync-progress.test-api.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "test/support/testing-api/when-outcome.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-api-object-mother",
+    "texto": "Ficha 33"
+   },
+   {
+    "tipo": "ficha",
+    "id": "pruebas-testing-api-app",
+    "texto": "Ficha 32"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-SyncProgressUseCase",
+    "texto": "SyncProgressUseCase (API)"
+   }
+  ]
+ },
+ {
+  "id": "object-mother-para-que",
+  "tipo": "¿Por qué…?",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "¿Para qué una Object Mother si pueden hacer los objetos en la prueba?",
+  "respuesta_corta": "Tiene la razón de los creacionales: encapsular el `new`. `UserMother` arma cuentas válidas con las fábricas públicas. Si cambia un constructor se edita solo la Mother; con la alternativa, se editan todas las pruebas.",
+  "explicacion": "La Mother es el director de casting (los datos) y la Testing API el director de escena (el escenario y los `expect`).\n\nSolo fabrica agregados y objetos de valor, con métodos estáticos y algún dato que se pueda cambiar. No tiene dobles ni aserciones.\n\nEn la app: `FitMoveMother` para jugadas y niveles de Fit, y `ProgressMother` para progresos.",
+  "trampa": "Decir que la Mother fabrica entidades internas: fabrica agregados y objetos de valor.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/support/object-mother/user-mother.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/support/mothers/move-fit-mother.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-api-object-mother",
+    "texto": "Ficha 33"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-User",
+    "texto": "User (API)"
+   }
+  ]
+ },
+ {
+  "id": "mocks-estado-interaccion",
+  "tipo": "Explícame…",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "¿Qué cosas simulan y qué no? ¿Verifican por estado o por interacción?",
+  "respuesta_corta": "Solo se doblan las fronteras: puertos, reloj y azar. El dominio es el real. Lo guardado se verifica por estado en un repositorio en memoria; la interacción solo cuando es el comportamiento, como que un usuario desconocido cueste una comprobación de clave.",
+  "explicacion": "`LoginTestApi` espía los puertos y cuenta llamadas, porque la regla de seguridad es esa: responder en el mismo tiempo exista o no el usuario.\n\n`SyncProgressTestApi` mira las filas que quedaron en `InMemoryProgressRepository`, que implementa el mismo puerto.\n\nUn mock es un impostor que da retroalimentación rápida; simular el dominio haría que la prueba no probara nada.",
+  "trampa": "Simular entidades o agregados.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "test/support/testing-api/login.test-api.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "test/support/in-memory-progress-repository.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-api-object-mother",
+    "texto": "Ficha 33"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoginUseCase",
+    "texto": "LoginUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-ProgressRepository",
+    "texto": "ProgressRepository (API)"
+   }
+  ]
+ },
+ {
+  "id": "frontera-de-las-pruebas",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "Martin habla de la frontera de las pruebas. ¿Dónde está la de ustedes?",
+  "respuesta_corta": "Las pruebas son el círculo más externo: viven en `test/`, dependen del código y nada de `src/` depende de ellas. Entre el test y el sistema está la Testing API, para que un cambio de estructura no rompa decenas de pruebas, que es el problema del test frágil.",
+  "explicacion": "El test limpio dice el qué en Given, When y Then; la Testing API sabe cómo se arma el caso de uso y cuáles son sus dobles.\n\nSi cambia una regla, cambia el test; si cambia el armado del caso de uso, solo la Testing API; si cambia un constructor, solo la Mother.\n\nLa alternativa, construir el caso de uso dentro de cada `it`, es el acoplamiento estructural de las pruebas.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "test/application/undo-move.test.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "test/support/testing-api"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-testing-api-app",
+    "texto": "Ficha 32"
+   }
+  ]
+ },
+ {
+  "id": "tdd-de-verdad",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Pruebas",
+  "parcial": 3,
+  "pregunta": "¿Hicieron TDD? ¿Cómo lo demuestran?",
+  "respuesta_corta": "La regla de trabajo fue ver la prueba en rojo antes del código, y luego verde y refactorizar; el registro de IA lo anota. No siempre fue un rojo útil: algunas fallaban porque el módulo aún no existía, no por la regla. Se deja escrito así.",
+  "explicacion": "La alternativa, escribir las pruebas al final, tiende a copiar lo que el código ya hace.\n\nEvidencia: en el registro de uso de IA hay tareas con las pruebas vistas fallar por la regla antes de cambiar el código, y la evaluación crítica cuenta también los casos en que ese rojo demostraba poco.",
+  "trampa": "Afirmar que todo el proyecto se hizo con TDD estricto.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "AI_USAGE.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/ai-usage-log.md"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "senora-carmen-clasificar",
+  "tipo": "Explícame…",
+  "tema": "Reglas de negocio",
+  "parcial": 3,
+  "pregunta": "Clasifiquen con la señora Carmen: limpiar con 10 fichas, guardar solo el mejor resultado y sincronizar al ganar.",
+  "respuesta_corta": "Las dos primeras existen en papel: son de empresa y viven en el dominio (`SortRules`, `PlayerProgress`). Sincronizar al ganar menciona un servidor: es de aplicación y la orquesta `FinishGame`. La alternativa, meterla en las reglas, ataría el juego a la red.",
+  "explicacion": "Las preguntas: ¿existe sin software?, ¿quién la define?, ¿menciona tecnología?, ¿cada cuánto cambia?, ¿en qué capa va?\n\nMás ejemplos: en Merge una ficha se fusiona una sola vez por jugada (empresa). El orden «guardar y después sincronizar» es de `FinishGame` (aplicación). El límite de diez intentos de inicio de sesión por minuto es técnico y queda en la frontera, no en el dominio.",
+  "trampa": "«Se hace automáticamente, así que es de aplicación». Que sea automático no la clasifica.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/variants/hexa-sort/sort-rules.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/game/finish-game.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "ficha",
+    "id": "fn-cascada-sort",
+    "texto": "Ficha F2"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SortRules",
+    "texto": "SortRules"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PlayerProgress",
+    "texto": "PlayerProgress (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FinishGame",
+    "texto": "FinishGame"
+   }
+  ]
+ },
+ {
+  "id": "regla-mezclada",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Reglas de negocio",
+  "parcial": 3,
+  "pregunta": "«Al ganar un nivel se dan estrellas, se guarda y se desbloquea el siguiente». ¿Es de empresa o de aplicación?",
+  "respuesta_corta": "Mezclada: como frase completa es de aplicación, pero se descompone. Las estrellas y cuándo un nivel queda abierto son de dominio (`LevelStatus`); guardar, listar y ofrecer el siguiente es de `FinishGame`. Juntas en un sitio, cambiar una estrella tocaría el guardado.",
+  "explicacion": "`FinishGame` llama a `SaveProgress` y a `ListLevels`; la regla de qué nivel está abierto la tiene `LevelStatus.ofFigure()`, en el dominio.\n\nEl caso de uso solo pregunta si el siguiente está bloqueado antes de ofrecerlo.\n\nQue un caso de uso llame a una regla de empresa no la vuelve de aplicación.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "src/domain/progress/level-status.ts"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/application/game/finish-game.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "reglas-empresa-aplicacion",
+    "texto": "Ficha 31"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-FinishGame",
+    "texto": "FinishGame"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-LevelStatus",
+    "texto": "LevelStatus"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-SaveProgress",
+    "texto": "SaveProgress"
+   },
+   {
+    "tipo": "clase",
+    "id": "app-ListLevels",
+    "texto": "ListLevels"
+   }
+  ]
+ },
+ {
+  "id": "por-que-react-native",
+  "tipo": "¿Por qué…?",
+  "tema": "Tecnologías y despliegue",
+  "parcial": "proyecto",
+  "pregunta": "¿Por qué React Native con Expo y TypeScript?",
+  "respuesta_corta": "El enunciado dejaba elegir y exigía genéricos: TypeScript los tiene y es el mismo lenguaje del backend. Expo da rutas, audio y almacenamiento seguro sin código nativo a mano. Unity o Flutter también valían; lo decisivo es que el framework queda en la capa 4.",
+  "explicacion": "React solo aparece en `app/` y en `src/infrastructure`. El motor es TypeScript puro y se prueba sin teléfono.\n\nQue el framework sea un detalle aplazable es justo lo que pide la regla de dependencia: cambiarlo significaría reescribir pantallas, no reglas.\n\nSe entrega Android; la compilación web existe como herramienta del equipo.",
+  "trampa": "Inventar una comparación a fondo con otras herramientas que no se hizo.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "package.json"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/DEPENDENCIES.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "src/infrastructure"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-raiz-composicion",
+    "texto": "Ficha 22"
+   }
+  ]
+ },
+ {
+  "id": "api-nest-drizzle",
+  "tipo": "Explícame…",
+  "tema": "Tecnologías y despliegue",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué usan en el backend y qué papel tiene cada cosa?",
+  "respuesta_corta": "NestJS pone HTTP e inyección, Drizzle las consultas y PostgreSQL guarda. Las tres quedan afuera: `src/application` y `src/domain` no importan Nest ni Drizzle. Con decoradores de Nest dentro del caso de uso, cambiar de framework tocaría el negocio.",
+  "explicacion": "`AppModule` es la raíz de composición: liga cada puerto con su adaptador y arma a mano la cadena de aspectos con `useFactory`.\n\nEl esquema de Drizzle vive en `src/adapters/persistence/schema.ts`, junto a los repositorios, y las migraciones en `drizzle/`.\n\nLos casos de uso son clases simples, sin `@Injectable`.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/app.module.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/adapters/persistence/schema.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-raiz-composicion",
+    "texto": "Ficha 22"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AppModule",
+    "texto": "AppModule (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-DrizzleProgressRepository",
+    "texto": "DrizzleProgressRepository (API)"
+   },
+   {
+    "tipo": "escenario",
+    "id": "api~web-framework",
+    "texto": "Escenario: otro framework web"
+   }
+  ]
+ },
+ {
+  "id": "despliegue",
+  "tipo": "Explícame…",
+  "tema": "Tecnologías y despliegue",
+  "parcial": "proyecto",
+  "pregunta": "¿Dónde está desplegado y cómo se publica un cambio?",
+  "respuesta_corta": "La API en Render (plan gratis) y la base PostgreSQL en Neon. Al fusionar en `main`, Render espera que la CI pase, corre las migraciones y arranca. La alternativa, publicar a mano, permite subir algo que no pasó las pruebas.",
+  "explicacion": "Todo está declarado en `render.yaml`, sin secretos: el secreto del token lo genera Render y la cadena de la base se escribe en su panel.\n\nSe eligió Neon porque la base gratis de Render vence a los 30 días.\n\nEl plan gratis se duerme a los 15 minutos sin tráfico y tarda cerca de un minuto en despertar: antes de la demo se abre `/v1/health` y se inicia sesión.",
+  "trampa": "Decir que `/v1/health` en verde prueba que la base funciona: no la consulta.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "render.yaml"
+   },
+   {
+    "repo": "api",
+    "ruta": "docs/DEPLOY.md"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "seguridad-acceso",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Tecnologías y despliegue",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué pasa si alguien intenta adivinar contraseñas?",
+  "respuesta_corta": "Registro e inicio de sesión aceptan 10 peticiones por minuto por cliente y luego responden 429. La clave se guarda con scrypt y sal, y un usuario inexistente cuesta lo mismo que una clave mala. Límite: el contador vive en una sola instancia.",
+  "explicacion": "El límite es un guard en la frontera (`ThrottlerGuard`), no una regla del dominio. El puerto `PasswordHasher` lo implementa `ScryptPasswordHasher`.\n\nLas dos fallas de inicio de sesión dan el mismo 401, para no revelar qué usuarios existen.\n\nCon más de una instancia haría falta un contador compartido.",
+  "trampa": "Decir que las contraseñas se «encriptan»: se guarda un hash que no se puede revertir.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "src/infrastructure/auth/auth-config.ts"
+   },
+   {
+    "repo": "api",
+    "ruta": "src/adapters/crypto/scrypt-password-hasher.ts"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-ScryptPasswordHasher",
+    "texto": "ScryptPasswordHasher (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-PasswordHasher",
+    "texto": "PasswordHasher (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-LoginUseCase",
+    "texto": "LoginUseCase (API)"
+   },
+   {
+    "tipo": "clase",
+    "id": "api-AuthController",
+    "texto": "AuthController (API)"
+   }
+  ]
+ },
+ {
+  "id": "openapi-y-contrato",
+  "tipo": "Explícame…",
+  "tema": "Tecnologías y despliegue",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo garantizan que la app y la API no se desincronicen?",
+  "respuesta_corta": "La API exporta su documento OpenAPI y la app genera de ahí sus tipos. Además, pruebas de contrato con Pact: la app escribe lo que espera y la CI de la API lo verifica contra la API real con repositorios en memoria. Copiar tipos a mano no avisa.",
+  "explicacion": "En la API, `openapi:check` falla si el documento guardado no coincide con el código. En la app, `pnpm api:generate` escribe `src/infrastructure/api/schema.d.ts`, que no se edita a mano.\n\nEl contrato está en `pacts/`; el trabajo `contract` de la CI lo corre en los pull requests.\n\nNo usa base de datos: por eso no comprueba las consultas SQL.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "openapi/openapi.json"
+   },
+   {
+    "repo": "app",
+    "ruta": "pacts/hexablock-app-hexablock-api.json"
+   },
+   {
+    "repo": "api",
+    "ruta": "scripts/contract/verify-provider.js"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-sin-bd",
+    "texto": "Ficha 34"
+   }
+  ]
+ },
+ {
+  "id": "ci-y-arch",
+  "tipo": "Explícame…",
+  "tema": "Git y CI",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué revisa su CI antes de dejar entrar un cambio?",
+  "respuesta_corta": "`pnpm verify`: lint, formato, tipos, pruebas, contrato y `pnpm arch`, que hace fallar un import contra la regla de dependencia. La alternativa era confiar en la revisión a ojo, que se cansa. Una regla que importa se volvió una compuerta.",
+  "explicacion": "La app además compila el paquete de Android y revisa los mensajes de commit; la API busca secretos en toda la historia y compara el documento OpenAPI y las migraciones.\n\nLas reglas de arquitectura usan dependency-cruiser.\n\nLo que no puede revisar una máquina (si un nombre es del negocio, si una responsabilidad está bien puesta) queda para la revisión humana.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": ".github/workflows/ci.yml"
+   },
+   {
+    "repo": "api",
+    "ruta": ".github/workflows/ci.yml"
+   },
+   {
+    "repo": "app",
+    "ruta": "package.json"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "capas-gate-arquitectura",
+    "texto": "Ficha 25"
+   }
+  ]
+ },
+ {
+  "id": "flujo-de-git",
+  "tipo": "Explícame…",
+  "tema": "Git y CI",
+  "parcial": "proyecto",
+  "pregunta": "¿Cómo trabajaron con git siendo tres?",
+  "respuesta_corta": "Cada tarea es un issue, una rama desde `main` y un pull request; `main` está protegida y exige la CI en verde y la rama al día. Commits en Conventional Commits y merges sin aplastar, para conservar la historia. Subir directo a `main` salta las compuertas.",
+  "explicacion": "Hay ganchos locales: antes de cada commit se corren lint y formato sobre lo preparado, y antes de subir lint, tipos y arquitectura, sin saltarlos.\n\nEl cuerpo del pull request nombra el issue que cierra, cada cambio anota su línea en el `CHANGELOG.md`, y al cerrar cada sprint semanal se etiqueta una versión.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "README.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "CHANGELOG.md"
+   },
+   {
+    "repo": "app",
+    "ruta": ".github/pull_request_template.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/ROADMAP.md"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "uso-de-ia",
+  "tipo": "¿Qué es… en tu proyecto?",
+  "tema": "Uso de IA",
+  "parcial": "proyecto",
+  "pregunta": "¿Usaron inteligencia artificial? ¿Para qué y en qué porcentaje?",
+  "respuesta_corta": "Sí, mucho: sobre todo Claude Code, y OpenCode, para pruebas, código, diagramas y documentos. Las líneas que vienen de cambios con IA son casi todas: 100 % en la app y 99,5 % en la API. No significa que la IA escribiera cada línea. Todo está registrado.",
+  "explicacion": "El método cuenta las líneas de `src/` y `test/` que llegaron por un pull request en el que participó la IA (conteo del 11 de diciembre). No mide cuánto escribió cada quien.\n\n`AI_USAGE.md` agrupa los usos y `docs/ai-usage-log.md` tiene una fila por tarea, con la instrucción, lo aprendido y lo que cambió el equipo.\n\nLa dirección la puso el equipo: el texto de cada issue era la instrucción, las reglas se volvieron compuertas y las decisiones de diseño que tomó un agente quedaron listadas para confirmarlas. Todos deben poder explicar cualquier parte.",
+  "trampa": "Minimizar el porcentaje, o decir «lo hizo la IA» ante una pregunta de diseño.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "AI_USAGE.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/ai-usage-log.md"
+   },
+   {
+    "repo": "api",
+    "ruta": "AI_USAGE.md"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "ia-se-equivoco",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Uso de IA",
+  "parcial": "proyecto",
+  "pregunta": "Cuéntenme un caso en que la IA se haya equivocado y cómo lo detectaron.",
+  "respuesta_corta": "En las pruebas del ranking, el valor esperado se calculaba con el mismo código probado: invertir el orden no hacía fallar nada. Se detectó mutando el código y se escribieron las filas esperadas a mano. Otro: se cerró una tarea con un criterio sin cumplir.",
+  "explicacion": "El segundo caso se detectó revisando cada criterio de terminado contra `main`, y la tarea se reabrió.\n\nTambién hubo pruebas «en rojo» que fallaban solo porque el módulo no existía, así que demostraban menos de lo que parecía.\n\nPor eso cada cambio se verifica con agentes sin contexto previo, con compuertas en la CI y con revisión del equipo antes de fusionar.",
+  "trampa": "Contestar que nunca se equivocó.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "AI_USAGE.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "AI_USAGE.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "clase",
+    "id": "api-RankedBoard",
+    "texto": "RankedBoard (API)"
+   }
+  ]
+ },
+ {
+  "id": "empezar-de-nuevo",
+  "tipo": "¿Qué pasa si…?",
+  "tema": "Mejoras y limitaciones",
+  "parcial": "proyecto",
+  "pregunta": "Si empezaran de nuevo, ¿qué harían distinto?",
+  "respuesta_corta": "Empezar por la arquitectura y la de pruebas. Al principio se pedían funcionalidades y algunas cosas que parecían buenas prácticas no lo eran; hubo que refactorizar y reducir la batería de pruebas. No se pudo antes porque ese conocimiento llegó con el curso.",
+  "explicacion": "Es la reflexión escrita del equipo sobre el uso de IA: la herramienta rinde según la dirección que se le da.\n\nCon esa base, las pruebas habrían nacido a nivel de caso de uso y las reglas de capas habrían sido compuertas desde el primer día.\n\nTambién convendría probar las consultas SQL de alguna forma que el curso permita, porque hoy nada las cubre.",
+  "trampa": "Responder «nada» o criticar el proyecto sin decir qué se aprendió.",
+  "rutas": [
+   {
+    "repo": "app",
+    "ruta": "AI_USAGE.md"
+   },
+   {
+    "repo": "api",
+    "ruta": "AI_USAGE.md"
+   }
+  ],
+  "enlaces": []
+ },
+ {
+  "id": "limitaciones",
+  "tipo": "Explícame…",
+  "tema": "Mejoras y limitaciones",
+  "parcial": "proyecto",
+  "pregunta": "¿Qué limitaciones tiene su diseño? Díganmelas antes de que yo las encuentre.",
+  "respuesta_corta": "El motor supone un tablero; ninguna prueba ejecuta SQL; el token dura 24 horas sin renovarse; récords y ranking se comparten entre figuras; y el servidor gratis se duerme. Cada una fue un trade-off: cubrirlas costaba más de lo que pedía el enunciado.",
+  "explicacion": "- Un juego sin tablero pediría un contrato de módulo de juego nuevo.\n- La API solo valida los niveles; las reglas de las partidas corren en el teléfono, así que un resultado enviado no se vuelve a jugar en el servidor.\n- Las migraciones no tienen marcha atrás: un error se corrige con otra migración.\n- El límite de intentos de inicio de sesión cuenta en la memoria de una sola instancia.",
+  "trampa": "Presentar una limitación como si fuera una virtud.",
+  "rutas": [
+   {
+    "repo": "api",
+    "ruta": "docs/DEPLOY.md"
+   },
+   {
+    "repo": "app",
+    "ruta": "docs/EXTENSIBILITY.md"
+   }
+  ],
+  "enlaces": [
+   {
+    "tipo": "ficha",
+    "id": "pruebas-sin-bd",
+    "texto": "Ficha 34"
+   }
+  ]
  }
 ]
