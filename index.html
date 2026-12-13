@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F2EE">
+<title>HexaBlock Suite · Guía de defensa</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 96'%3E%3Cpolygon points='98,52 74,93.6 26,93.6 2,52 26,10.4 74,10.4' fill='%23A99888'/%3E%3Cpolygon points='98,44 74,85.6 26,85.6 2,44 26,2.4 74,2.4' fill='%23FDC22E'/%3E%3Cpolygon points='76,40 63,62.5 37,62.5 24,40 37,17.5 63,17.5' fill='%23F6F2EE'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="bar">
+  <div class="bar__row">
+    <a class="brand" href="#demo" aria-label="HexaBlock Suite, guía de defensa: ir al inicio">
+      <svg viewBox="0 0 100 96" aria-hidden="true">
+        <polygon points="98,52 74,93.6 26,93.6 2,52 26,10.4 74,10.4" fill="var(--hb-stoneSide)"/>
+        <polygon points="98,44 74,85.6 26,85.6 2,44 26,2.4 74,2.4" fill="var(--hb-sun)"/>
+        <polygon points="76,40 63,62.5 37,62.5 24,40 37,17.5 63,17.5" fill="var(--hb-cloud)"/>
+      </svg>
+      <span><b>HexaBlock Suite</b><small>Guía de defensa</small></span>
+    </a>
+    <a class="btn-sun" href="arquitectura/">Arquitectura</a>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Secciones de la guía">
+    <button class="tab" id="tab-demo" role="tab" aria-controls="panel-demo" aria-selected="true" style="--tab-tone: var(--hb-tone-1)"><span class="hexdot" aria-hidden="true"></span>Demo</button>
+    <button class="tab" id="tab-mapa" role="tab" aria-controls="panel-mapa" aria-selected="false" tabindex="-1" style="--tab-tone: var(--hb-tone-4)"><span class="hexdot" aria-hidden="true"></span>Mapa</button>
+    <button class="tab" id="tab-casos" role="tab" aria-controls="panel-casos" aria-selected="false" tabindex="-1" style="--tab-tone: var(--capa-2)"><span class="hexdot" aria-hidden="true"></span>Casos de uso</button>
+    <button class="tab" id="tab-fichas" role="tab" aria-controls="panel-fichas" aria-selected="false" tabindex="-1" style="--tab-tone: var(--hb-sunDeep)"><span class="hexdot" aria-hidden="true"></span>Fichas</button>
+    <button class="tab" id="tab-escenarios" role="tab" aria-controls="panel-escenarios" aria-selected="false" tabindex="-1" style="--tab-tone: var(--hb-tone-2)"><span class="hexdot" aria-hidden="true"></span>Escenarios</button>
+    <button class="tab" id="tab-simulacro" role="tab" aria-controls="panel-simulacro" aria-selected="false" tabindex="-1" style="--tab-tone: var(--hb-tone-3)"><span class="hexdot" aria-hidden="true"></span>Simulacro</button>
+  </nav>
+</header>
+
+<main id="contenido">
+  <section class="panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+    <header class="panel__head">
+      <p class="panel__kicker">Primero va la demo</p>
+      <h1 class="panel__title">Lo que no puede pasar desapercibido</h1>
+      <p class="panel__lead">El profesor juega en el teléfono y el equipo lo guía. Tres bloques que cualquiera puede tomar, con el hilo de explicación para no dejar de hablar.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+
+  <section class="panel" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" hidden>
+    <header class="panel__head">
+      <p class="panel__kicker">El directorio</p>
+      <h1 class="panel__title">Dónde está cada cosa y por qué ahí</h1>
+      <p class="panel__lead">Las carpetas de los dos repos por capa, de afuera hacia adentro. Toca una carpeta para ver su capa, qué contiene, qué no puede contener y sus archivos clave.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+
+  <section class="panel" id="panel-casos" role="tabpanel" aria-labelledby="tab-casos" hidden>
+    <header class="panel__head">
+      <p class="panel__kicker">La capa de aplicación</p>
+      <h1 class="panel__title">Casos de uso</h1>
+      <p class="panel__lead">Todos los casos de uso de la app y de la API, agrupados por tema, para ubicarse rápido según lo que pregunte el profesor.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+
+  <section class="panel" id="panel-fichas" role="tabpanel" aria-labelledby="tab-fichas" hidden>
+    <header class="panel__head">
+      <p class="panel__kicker">Las decisiones</p>
+      <h1 class="panel__title">Fichas</h1>
+      <p class="panel__lead">Cada ficha es una pregunta del profesor: qué se hizo, qué alternativa había y por qué se descartó, con el código real para señalar.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+
+  <section class="panel" id="panel-escenarios" role="tabpanel" aria-labelledby="tab-escenarios" hidden>
+    <header class="panel__head">
+      <p class="panel__kicker">¿Qué pasa si…?</p>
+      <h1 class="panel__title">Escenarios de cambio</h1>
+      <p class="panel__lead">Qué se crea, qué se edita y qué no se toca cuando el profesor pide un cambio, con la capa de cada cambio y el principio que demuestra.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+
+  <section class="panel" id="panel-simulacro" role="tabpanel" aria-labelledby="tab-simulacro" hidden>
+    <header class="panel__head">
+      <p class="panel__kicker">Para practicar</p>
+      <h1 class="panel__title">Simulacro</h1>
+      <p class="panel__lead">El banco de preguntas posibles sobre el proyecto y la materia, con la respuesta corta para decirla en voz alta y la explicación completa.</p>
+    </header>
+    <div class="panel__body"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <svg class="hills" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true">
+    <path class="h1" d="M0 64V40C160 8 300 8 460 30S760 52 900 26 1120 10 1200 24V64Z"/>
+    <path class="h2" d="M0 64V52C200 34 380 36 560 48S900 60 1060 44 1180 40 1200 42V64Z"/>
+  </svg>
+  <p>Guía de estudio para la defensa. La versión completa del proyecto está en el <a href="https://hexablock-suite.github.io/.github/" target="_blank" rel="noopener">sitio del equipo</a>.</p>
+</footer>
+
+<!-- DATA:INICIO. tools/inline-data.py writes here a copy of data/*.json, so the page also opens from disk. Do not edit by hand. -->
+<script>window.HB_INLINE = {};</script>
+<!-- DATA:FIN -->
+
+<script src="assets/js/app.js" defer></script>
+<!-- TABS:INICIO. Each tab adds its renderer script here, after app.js: <script src="assets/js/tab-<id>.js" defer></script> -->
+<!-- TABS:FIN -->
+</body>
+</html>

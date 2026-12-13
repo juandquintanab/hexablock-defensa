@@ -1,0 +1,44 @@
+/* tokens.css: build.mjs writes this file from tools/drawio-clases/theme-tokens.json. Do not edit it. */
+/* Source: Hexablock-Suite/hexablock-app src/infrastructure/ui/theme.ts at 4b4ad8b03193d9051c64a0eb2a1d170e488ad1e9. */
+:root {
+  --hb-sky: #9AD0F0;
+  --hb-cloud: #F6F2EE;
+  --hb-hill: #5C7A93;
+  --hb-grass: #7DBA5A;
+  --hb-grassShade: #5E9A40;
+  --hb-ink: #2B2522;
+  --hb-inkMuted: #6A5D57;
+  --hb-panel: #F6F2EE;
+  --hb-trim: #DCD2E0;
+  --hb-wood: #A6786A;
+  --hb-woodLight: #C4917F;
+  --hb-woodDark: #7E5649;
+  --hb-sun: #FDC22E;
+  --hb-sunDeep: #DE9512;
+  --hb-sunInk: #5A3100;
+  --hb-ribbon: #DD5136;
+  --hb-ribbonDeep: #B03A24;
+  --hb-white: #FFFFFF;
+  --hb-shade: rgba(0, 0, 0, 0.22);
+  --hb-panelTan: #DCCBBE;
+  --hb-glass: rgba(46, 68, 88, 0.7);
+  --hb-starOn: #FFC93C;
+  --hb-starOff: #A9A6AD;
+  --hb-disabled: #D8D0CB;
+  --hb-disabledInk: #5E534D;
+  --hb-scrim: rgba(43, 37, 34, 0.6);
+  --hb-sheen: rgba(255, 255, 255, 0.35);
+  --hb-stoneTop: #D8CCBF;
+  --hb-stoneSlot: #C7B8A9;
+  --hb-stoneSide: #A99888;
+  --hb-tone-1: #F57A2A;
+  --hb-wash-1: #FFD9BC;
+  --hb-tone-2: #36B587;
+  --hb-wash-2: #C9EEDD;
+  --hb-tone-3: #E8708A;
+  --hb-wash-3: #F7C3C7;
+  --hb-tone-4: #4C9BE0;
+  --hb-wash-4: #CBE4F8;
+  --hb-shadow-sign-color: rgba(0, 0, 0, 0.18);
+  --hb-shadow-soft-color: rgba(0, 0, 0, 0.14);
+}
