@@ -1,0 +1,77 @@
+/* defensa.css: the Spanish layer of the explorer. Every class starts with def-, so the page's own CSS
+   stays as it is. The page's <style> comes after this file, so the selectors here carry an id or the
+   html.def-defensa class to win only where this layer means to. Colors are the --hb-* tokens of the app,
+   written out because the explorer does not load tokens.css. */
+/* The page asks Google Fonts for Young Serif. This local copy covers a laptop without network. */
+@font-face {
+  font-family: "Young Serif";
+  src: url("../assets/fonts/YoungSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --def-sun: #FDC22E; --def-sun-deep: #DE9512; --def-sun-ink: #5A3100;
+  --def-panel: #F6F2EE; --def-trim: #DCD2E0; --def-wood: #A6786A; --def-wood-light: #C4917F; --def-wood-dark: #7E5649;
+  --def-ink: #2B2522;
+  /* The onion of the course: domain yellow, application purple, adapters and infrastructure in two blues. */
+  --def-l1: #FDC22E; --def-l1-wash: #FFF1C4;
+  --def-l2: #8E6CC4; --def-l2-wash: #ECE3F7;
+  --def-l3: #4C9BE0; --def-l3-wash: #CBE4F8;
+  --def-l4: #2C64A8; --def-l4-wash: #C9D8EE;
+}
+
+/* ------------------------------------------------------------ strip -- */
+.def-strip {
+  flex: none;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--def-panel);
+  border-bottom: 3px solid var(--def-trim);
+  font-family: 'Young Serif', Georgia, serif;
+  position: relative; z-index: 7;
+}
+/* The strip takes the safe area, so the tool bar below it does not add it again. */
+.def-strip + .bar { padding-top: 10px; }
+.def-back {
+  display: inline-flex; align-items: center; min-height: 36px;
+  padding: 2px 14px; border-radius: 999px;
+  background: var(--def-sun); color: var(--def-sun-ink); text-decoration: none;
+  box-shadow: 0 3px 0 var(--def-sun-deep);
+  white-space: nowrap;
+}
+.def-back:hover { color: var(--def-sun-ink); }
+.def-back:active { transform: translateY(3px); box-shadow: none; }
+.def-mode {
+  display: inline-flex; align-items: center; gap: 0;
+  border: 2px solid var(--def-trim); border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 0 var(--def-wood-light);
+}
+.def-mode__opt {
+  appearance: none; border: 0; margin: 0; cursor: pointer;
+  min-height: 34px; padding: 0 12px; border-radius: 999px;
+  background: none; color: var(--def-wood-dark);
+  font: inherit; font-size: 0.95rem;
+}
+.def-mode__opt[aria-pressed="true"] { background: var(--def-sun); color: var(--def-sun-ink); }
+.def-mode__dot { color: var(--def-wood); padding: 0 1px; }
+.def-note { margin: 0; color: #6A5D57; font-size: 12px; min-width: 0; }
+.def-back:focus-visible, .def-mode__opt:focus-visible { outline: 3px solid var(--def-wood-dark); outline-offset: 2px; }
+@media (pointer: coarse) { .def-back, .def-mode__opt { min-height: 44px; } }
+@media (max-width: 720px) { .def-note { flex-basis: 100%; } .def-note:empty { display: none; } }
+
+/* -------------------------------------------------- Defensa mode -- */
+/* The boxes with a ficha take the color of their layer; the others dim, never hide.
+   A choice, a highlight or a scenario of the page takes over: its colors and its dimming win. */
+html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel) .bx { stroke-width: 2.6; }
+html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L1 .bx { fill: var(--def-l1-wash); stroke: var(--def-sun-deep); }
+html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L2 .bx { fill: var(--def-l2-wash); stroke: var(--def-l2); }
+html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L3 .bx { fill: var(--def-l3-wash); stroke: var(--def-l3); }
+html.def-defensa #cv.def-on:not(.has-hl):not(.has-sc) .box.def-ficha:not(.sel).L4 .bx { fill: var(--def-l4-wash); stroke: var(--def-l4); }
+html.def-defensa #cv.def-on:not(.has-sel):not(.has-hl):not(.has-sc) .box.def-dim { opacity: 0.32; }
+
+@media (prefers-reduced-motion: reduce) {
+  .def-back, .def-mode__opt { transition: none; }
+}

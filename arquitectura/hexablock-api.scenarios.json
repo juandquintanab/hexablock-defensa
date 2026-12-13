@@ -1,0 +1,337 @@
+{
+  "scenarios": [
+    {
+      "id": "database-engine",
+      "title": "Otro motor de base de datos: MongoDB",
+      "source": "docs/EXTENSIBILITY.md",
+      "extensionPoints": [
+        "UserRepository",
+        "ProgressRepository",
+        "LevelRepository",
+        "GlobalBoardReader",
+        "LevelBoardReader"
+      ],
+      "adds": [
+        {
+          "name": "MongoUserRepository",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/persistence/mongo-user-repository.ts",
+          "implements": "UserRepository",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "MongoProgressRepository",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/persistence/mongo-progress-repository.ts",
+          "implements": "ProgressRepository",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "MongoLevelRepository",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/persistence/mongo-level-repository.ts",
+          "implements": "LevelRepository",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "MongoGlobalBoardReader",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/persistence/mongo-global-board-reader.ts",
+          "implements": "GlobalBoardReader",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "MongoLevelBoardReader",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/persistence/mongo-level-board-reader.ts",
+          "implements": "LevelBoardReader",
+          "layer": 3,
+          "part": "adapters"
+        }
+      ],
+      "edits": [
+        {
+          "file": "src/infrastructure/app.module.ts",
+          "change": "los proveedores de USER_REPOSITORY, PROGRESS_REPOSITORY, LEVEL_REPOSITORY, GLOBAL_BOARD_READER y LEVEL_BOARD_READER construyen los adaptadores de Mongo"
+        },
+        {
+          "file": "src/infrastructure/database/database.module.ts",
+          "change": "el proveedor DATABASE abre la conexión a MongoDB"
+        },
+        {
+          "file": "src/infrastructure/database/connection.ts",
+          "change": "la conexión y el tipo Database de MongoDB"
+        },
+        {
+          "file": ".dependency-cruiser.cjs",
+          "change": "la regla persistence-adapters-import-only-drizzle permite el driver de MongoDB en src/adapters/persistence/"
+        }
+      ],
+      "unchanged": [
+        "LevelDefinition",
+        "FitSection",
+        "SortSection",
+        "PlayerProgress",
+        "Result",
+        "User",
+        "LoggingAspect",
+        "LoginUseCase",
+        "GetGlobalLeaderboardUseCase",
+        "GetLevelLeaderboardUseCase",
+        "UpdateLevelsUseCase",
+        "Clock",
+        "SyncProgressUseCase",
+        "ThrownValue",
+        "ProgressController"
+      ]
+    },
+    {
+      "id": "second-protocol",
+      "title": "Un segundo protocolo: manejadores RPC junto a HTTP",
+      "source": "docs/architecture/extensibility.md",
+      "extensionPoints": [
+        "UseCase",
+        "RegisterUser",
+        "Login",
+        "AuthenticateToken",
+        "SyncProgress",
+        "GetProgress",
+        "GetLevels",
+        "UpdateLevels",
+        "GetGlobalLeaderboard",
+        "GetLevelLeaderboard"
+      ],
+      "adds": [
+        {
+          "name": "AuthRpcHandler",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/rpc/auth.handler.ts",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "ProgressRpcHandler",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/rpc/progress.handler.ts",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "LevelsRpcHandler",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/rpc/levels.handler.ts",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "LeaderboardRpcHandler",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/rpc/leaderboard.handler.ts",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "HealthRpcHandler",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/rpc/health.handler.ts",
+          "layer": 3,
+          "part": "adapters"
+        }
+      ],
+      "edits": [
+        {
+          "file": "src/infrastructure/app.module.ts",
+          "change": "registra los cinco manejadores RPC junto a los controladores HTTP"
+        },
+        {
+          "file": "src/main.ts",
+          "change": "arranca el segundo receptor junto al servidor HTTP"
+        },
+        {
+          "file": ".dependency-cruiser.cjs",
+          "change": "una regla para src/adapters/rpc/ antes de que importe la biblioteca de su protocolo (regla R-other-adapters-no-package)"
+        }
+      ],
+      "unchanged": [
+        "LevelDefinition",
+        "FitSection",
+        "SortSection",
+        "PlayerProgress",
+        "Result",
+        "User",
+        "LoggingAspect",
+        "AuthorizationAspect",
+        "LoginUseCase",
+        "GetGlobalLeaderboardUseCase",
+        "GetLevelLeaderboardUseCase",
+        "UpdateLevelsUseCase",
+        "Clock",
+        "SyncProgressUseCase",
+        "ThrownValue",
+        "ProgressController",
+        "DrizzleProgressRepository"
+      ]
+    },
+    {
+      "id": "web-framework",
+      "title": "Otro framework web en lugar de Nest",
+      "source": "docs/architecture/extensibility.md",
+      "extensionPoints": [
+        "UseCase",
+        "RegisterUser",
+        "Login",
+        "AuthenticateToken",
+        "SyncProgress",
+        "GetProgress",
+        "GetLevels",
+        "UpdateLevels",
+        "GetGlobalLeaderboard",
+        "GetLevelLeaderboard",
+        "Logger"
+      ],
+      "adds": [],
+      "edits": [
+        {
+          "file": "src/adapters/http/auth.controller.ts",
+          "change": "enruta sus peticiones con los decoradores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/bearer-token.ts",
+          "change": "lee la cabecera de la petición con un decorador de parámetro del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/credentials.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/current-user.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/error.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/health.controller.ts",
+          "change": "enruta sus peticiones con los decoradores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/health.response.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/http-error.filter.ts",
+          "change": "traduce cada error a su respuesta como manejador de errores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/leaderboard.controller.ts",
+          "change": "enruta sus peticiones con los decoradores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/leaderboard.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/level.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/levels.controller.ts",
+          "change": "enruta sus peticiones con los decoradores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/login.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/progress.controller.ts",
+          "change": "enruta sus peticiones con los decoradores del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/progress.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/http/session-failure.ts",
+          "change": "construye los errores HTTP del nuevo framework"
+        },
+        {
+          "file": "src/adapters/http/token.dto.ts",
+          "change": "describe el esquema OpenAPI sin @nestjs/swagger"
+        },
+        {
+          "file": "src/adapters/logging/nest-logger.ts",
+          "change": "escribe las entradas del log con el logger del nuevo framework"
+        },
+        {
+          "file": "src/adapters/jwt/jwt-token-issuer.ts",
+          "change": "firma y verifica el token sin @nestjs/jwt"
+        },
+        {
+          "file": "src/infrastructure/app.module.ts",
+          "change": "enlaza los puertos y lista los manejadores con el contenedor del nuevo framework"
+        },
+        {
+          "file": "src/infrastructure/http-app.ts",
+          "change": "configura la app HTTP del nuevo framework"
+        },
+        {
+          "file": "src/infrastructure/database/database.module.ts",
+          "change": "provee DATABASE y cierra el pool al apagar, sin @nestjs/common"
+        },
+        {
+          "file": "src/infrastructure/database/connection.ts",
+          "change": "registra los errores del pool sin el Logger de @nestjs/common"
+        },
+        {
+          "file": "src/infrastructure/auth/auth-config.ts",
+          "change": "construye el servicio JWT sin @nestjs/jwt"
+        },
+        {
+          "file": "src/main.ts",
+          "change": "crea y arranca la app del nuevo framework"
+        },
+        {
+          "file": ".dependency-cruiser.cjs",
+          "change": "las reglas http-adapters-import-only-nest, jwt-adapters-import-only-nest-jwt y logging-adapters-import-only-nest-common nombran los paquetes del nuevo framework"
+        },
+        {
+          "file": "package.json",
+          "change": "los paquetes del nuevo framework en lugar de @nestjs/*"
+        }
+      ],
+      "unchanged": [
+        "LevelDefinition",
+        "FitSection",
+        "SortSection",
+        "PlayerProgress",
+        "Result",
+        "User",
+        "LoggingAspect",
+        "AuthorizationAspect",
+        "LoginUseCase",
+        "GetGlobalLeaderboardUseCase",
+        "GetLevelLeaderboardUseCase",
+        "UpdateLevelsUseCase",
+        "Clock",
+        "SyncProgressUseCase",
+        "ThrownValue",
+        "DrizzleProgressRepository"
+      ]
+    }
+  ]
+}

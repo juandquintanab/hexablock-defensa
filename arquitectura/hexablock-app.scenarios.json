@@ -1,0 +1,236 @@
+{
+  "scenarios": [
+    {
+      "id": "fifth-variant",
+      "title": "Un quinto juego: Hexa Fill",
+      "source": "docs/EXTENSIBILITY.md",
+      "extensionPoints": [
+        "IVariantFactory",
+        "BaseGameRules",
+        "IScoringPolicy",
+        "BoardState",
+        "BoardSnapshot",
+        "StateMapper",
+        "MoveMapper",
+        "MoveCodec",
+        "CellRenderer",
+        "MoveControls"
+      ],
+      "adds": [
+        {
+          "name": "FillCell",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/variants/hexa-fill/fill-cell.ts",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillMove",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/variants/hexa-fill/fill-move.ts",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillState",
+          "kind": "class",
+          "stereotypes": [
+            "entity"
+          ],
+          "file": "src/domain/variants/hexa-fill/fill-state.ts",
+          "implements": "BoardState",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillSnapshot",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/variants/hexa-fill/fill-state.ts",
+          "extends": "BoardSnapshot",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillRules",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/variants/hexa-fill/fill-rules.ts",
+          "extends": "BaseGameRules",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillScoring",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/variants/hexa-fill/fill-scoring.ts",
+          "implements": "IScoringPolicy",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillFactory",
+          "kind": "class",
+          "stereotypes": [
+            "factory"
+          ],
+          "file": "src/domain/variants/hexa-fill/fill-factory.ts",
+          "implements": "IVariantFactory",
+          "layer": 1,
+          "part": "variants"
+        },
+        {
+          "name": "FillStateMapper",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/fill-state-mapper.ts",
+          "implements": "StateMapper",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "FillMoveMapper",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/fill-move-mapper.ts",
+          "implements": "MoveMapper",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "FillMoveCodec",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/fill-move-codec.ts",
+          "implements": "MoveCodec",
+          "layer": 3,
+          "part": "adapters"
+        },
+        {
+          "name": "FillCellRenderer",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/infrastructure/board/fill-cell-renderer.tsx",
+          "implements": "CellRenderer",
+          "layer": 4,
+          "part": "infrastructure"
+        },
+        {
+          "name": "FillControls",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/infrastructure/ui/fill-controls.tsx",
+          "implements": "MoveControls",
+          "layer": 4,
+          "part": "infrastructure"
+        }
+      ],
+      "edits": [
+        {
+          "file": "src/infrastructure/registered-games.ts",
+          "change": "una entrada en registeredGames(), con sus piezas de pantalla, su WorldLook y su GameKind"
+        },
+        {
+          "file": "src/adapters/texts/en.ts",
+          "change": "game.hexa-fill.name, .place, .verb y .line en inglés"
+        },
+        {
+          "file": "src/adapters/texts/es.ts",
+          "change": "game.hexa-fill.name, .place, .verb y .line en español"
+        }
+      ],
+      "unchanged": [
+        "GameEngine",
+        "GameFactory",
+        "LinesFactory",
+        "FitFactory",
+        "SortFactory",
+        "MergeFactory",
+        "ApplyMove",
+        "HomePresenter",
+        "GamePresenter",
+        "CompositionRoot",
+        "GameRegistry"
+      ]
+    },
+    {
+      "id": "new-geometry",
+      "title": "Una geometría nueva: un tablero 3D",
+      "source": "docs/architecture/extensibility.md",
+      "extensionPoints": [
+        "GeometryFactory",
+        "GridTopology",
+        "BoardLayout"
+      ],
+      "adds": [
+        {
+          "name": "Coord3D",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/engine/geometry/topology-3d.ts",
+          "layer": 1,
+          "part": "engine"
+        },
+        {
+          "name": "Topology3D",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/domain/engine/geometry/topology-3d.ts",
+          "implements": "GridTopology",
+          "layer": 1,
+          "part": "engine"
+        },
+        {
+          "name": "Geometry3D",
+          "kind": "class",
+          "stereotypes": [
+            "factory"
+          ],
+          "file": "src/domain/engine/geometry/geometry-3d.ts",
+          "implements": "GeometryFactory",
+          "layer": 1,
+          "part": "engine"
+        },
+        {
+          "name": "Layout3D",
+          "kind": "class",
+          "stereotypes": [],
+          "file": "src/adapters/board/layout-3d.ts",
+          "implements": "BoardLayout",
+          "layer": 3,
+          "part": "adapters"
+        }
+      ],
+      "edits": [
+        {
+          "file": "src/domain/shared/topology-id.ts",
+          "change": "una instancia más de TopologyId en el conjunto cerrado"
+        },
+        {
+          "file": "src/infrastructure/registered-games.ts",
+          "change": "una entrada en boardFigures()"
+        },
+        {
+          "file": "src/adapters/texts/en.ts",
+          "change": "el nombre de la figura bajo figure.<id> en inglés"
+        },
+        {
+          "file": "src/adapters/texts/es.ts",
+          "change": "el nombre de la figura bajo figure.<id> en español"
+        }
+      ],
+      "unchanged": [
+        "GameEngine",
+        "BoardBuilder",
+        "LinesFactory",
+        "FitFactory",
+        "SortFactory",
+        "MergeFactory",
+        "ApplyMove"
+      ]
+    }
+  ]
+}
